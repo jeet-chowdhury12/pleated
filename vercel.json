@@ -1,8 +1,12 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/((?!maintenance\\.html).*)",
-      "destination": "/maintenance.html"
+      "src": "/((?!maintenance\\.html$).*)",
+      "dest": "/maintenance.html",
+      "status": 503
+    },
+    {
+      "handle": "filesystem"
     }
   ]
 }
