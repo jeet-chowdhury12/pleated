@@ -1,47 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/api/webhook",
-      "destination": "https://occlbnyyhnrslteklqgm.supabase.co/functions/v1/zinipay-webhook"
-    },
-    {
-      "source": "/",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/index.html",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/shop",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/shop.html",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/about",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/about.html",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/journal",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/journal.html",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/product",
-      "destination": "/maintenance.html"
-    },
-    {
-      "source": "/product.html",
+      "source": "/((?!maintenance\\.html).*)",
       "destination": "/maintenance.html"
     }
   ]
