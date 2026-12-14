@@ -5,389 +5,1276 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Admin Ledger — PLEATED.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;900&family=Special+Elite&family=Libre+Franklin:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --radius: 0.625rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.129 0.042 264.695);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.129 0.042 264.695);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.129 0.042 264.695);
+    --primary: oklch(0.208 0.042 265.755);
+    --primary-foreground: oklch(0.984 0.003 247.858);
+    --secondary: oklch(0.968 0.007 247.896);
+    --secondary-foreground: oklch(0.208 0.042 265.755);
+    --muted: oklch(0.968 0.007 247.896);
+    --muted-foreground: oklch(0.554 0.046 257.417);
+    --accent: oklch(0.968 0.007 247.896);
+    --accent-foreground: oklch(0.208 0.042 265.755);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.929 0.013 255.508);
+    --input: oklch(0.929 0.013 255.508);
+    --ring: oklch(0.704 0.04 256.788);
+    --sidebar: oklch(0.984 0.003 247.858);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-border: var(--border);
+    --success: #16a34a;
+    --warning: #d97706;
+    --info: #2563eb;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Manrope', 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  .dark {
+    --background: oklch(0.129 0.042 264.695);
+    --foreground: oklch(0.984 0.003 247.858);
+    --card: oklch(0.14 0.04 259.21);
+    --card-foreground: oklch(0.984 0.003 247.858);
+    --popover: oklch(0.208 0.042 265.755);
+    --popover-foreground: oklch(0.984 0.003 247.858);
+    --primary: oklch(0.929 0.013 255.508);
+    --primary-foreground: oklch(0.208 0.042 265.755);
+    --secondary: oklch(0.279 0.041 260.031);
+    --secondary-foreground: oklch(0.984 0.003 247.858);
+    --muted: oklch(0.279 0.041 260.031);
+    --muted-foreground: oklch(0.704 0.04 256.788);
+    --accent: oklch(0.279 0.041 260.031);
+    --accent-foreground: oklch(0.984 0.003 247.858);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 12%);
+    --input: oklch(1 0 0 / 16%);
+    --ring: oklch(0.551 0.027 264.364);
+    --sidebar: oklch(0.14 0.04 259.21);
+    --sidebar-foreground: oklch(0.984 0.003 247.858);
+    --sidebar-accent: oklch(0.279 0.041 260.031);
+    --sidebar-border: oklch(1 0 0 / 12%);
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Auth Gate */
+  .auth-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--muted);
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .auth-card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
+    padding: 32px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  }
+  .auth-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .auth-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  /* App Shell */
+  .admin-shell {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+  }
+
+  /* Sidebar */
+  .admin-sidebar {
+    width: 256px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    border-right: 1px solid var(--sidebar-border);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    z-index: 40;
+    transition: transform 0.25s ease;
+  }
+  .sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--sidebar-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .sidebar-brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .sidebar-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .sidebar-brand-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .sidebar-brand-sub {
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  .sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .nav-group-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    padding: 0 10px 6px;
+    letter-spacing: 0.02em;
+  }
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: calc(var(--radius) - 2px);
+    border: none;
+    background: transparent;
+    color: var(--sidebar-foreground);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .nav-item:hover {
+    background: var(--sidebar-accent);
+    color: var(--accent-foreground);
+  }
+  .nav-item.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 600;
+  }
+  .nav-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-badge {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  .nav-item.active .nav-badge {
+    background: rgba(255, 255, 255, 0.18);
+    color: inherit;
+  }
+  .sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid var(--sidebar-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 35;
+  }
+  .sidebar-backdrop.open {
+    display: block;
+  }
+
+  /* Main Area */
+  .admin-main-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Header */
+  .admin-header {
+    height: 64px;
+    border-bottom: 1px solid var(--border);
+    background: var(--background);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mobile-sidebar-btn {
+    display: none;
+    width: 36px;
+    height: 36px;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  /* Main Content */
+  .admin-content {
+    padding: 24px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    margin: 4px 0 0;
+  }
+
+  /* Shadcn Primitives */
+  .ui-card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+  .ui-card-header {
+    padding: 20px 24px 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ui-card-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .ui-card-desc {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    margin: 4px 0 0;
+  }
+  .ui-card-body {
+    padding: 16px 24px 24px;
+  }
+
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: calc(var(--radius) - 2px);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: opacity 0.15s ease, background 0.15s ease;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ui-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .ui-btn-primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .ui-btn-primary:hover:not(:disabled) { opacity: 0.9; }
+  .ui-btn-outline {
+    background: var(--background);
+    color: var(--foreground);
+    border-color: var(--border);
+  }
+  .ui-btn-outline:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .ui-btn-secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  .ui-btn-secondary:hover:not(:disabled) { opacity: 0.85; }
+  .ui-btn-destructive {
+    background: var(--destructive);
+    color: #fff;
+  }
+  .ui-btn-destructive:hover:not(:disabled) { opacity: 0.9; }
+  .ui-btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .ui-btn-icon {
+    width: 36px;
+    padding: 0;
+  }
+
+  .ui-input, .ui-select, .ui-textarea {
+    width: 100%;
+    border: 1px solid var(--input);
+    background: var(--background);
+    color: var(--foreground);
+    border-radius: calc(var(--radius) - 2px);
+    padding: 8px 12px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .ui-input:focus, .ui-select:focus, .ui-textarea:focus {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.2);
+  }
+  .ui-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--foreground);
+    margin-bottom: 6px;
+  }
+
+  .ui-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .ui-badge-default {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  .ui-badge-success {
+    background: rgba(22, 163, 74, 0.12);
+    color: #16a34a;
+    border-color: rgba(22, 163, 74, 0.25);
+  }
+  .ui-badge-warning {
+    background: rgba(217, 119, 6, 0.12);
+    color: #d97706;
+    border-color: rgba(217, 119, 6, 0.25);
+  }
+  .ui-badge-danger {
+    background: rgba(220, 38, 38, 0.12);
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.25);
+  }
+
+  /* Grid & Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .stat-meta {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    margin-top: 4px;
+  }
+
+  .two-col-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 20px;
+  }
+
+  /* Tabs List (Shadcn style) */
+  .tabs-pills {
+    display: inline-flex;
+    background: var(--muted);
+    padding: 4px;
+    border-radius: var(--radius);
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .table-filter-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: calc(var(--radius) - 4px);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .table-filter-btn.active {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  /* Data Table */
+  .ui-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .ui-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+  .ui-table th {
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    background: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .ui-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .ui-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .ui-table tbody tr:hover td {
+    background: var(--muted);
+  }
+
+  /* File Manager */
+  .file-manager-container {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    background: var(--background);
+  }
+  .file-manager-sidebar {
+    border-right: 1px solid var(--border);
+    padding-right: 16px;
+  }
+  .folder-tree-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .folder-tree-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: calc(var(--radius) - 3px);
+    font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .folder-tree-item:hover, .folder-tree-item.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .file-manager-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 14px;
+    max-height: 440px;
+    overflow-y: auto;
+  }
+  .file-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+  }
+  .file-card-preview {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: calc(var(--radius) - 4px);
+    overflow: hidden;
+    background: var(--muted);
+    margin-bottom: 8px;
+  }
+  .file-card-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .file-card-name {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file-card-meta {
+    font-size: 11px;
+    color: var(--muted-foreground);
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+  .file-card-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .file-mini-btn {
+    flex: 1;
+    padding: 4px 0;
+    font-size: 11px;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  /* Order Details Dialog */
+  .order-detail-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .order-detail-backdrop.open {
+    display: flex;
+  }
+  .order-detail-card {
+    background: var(--card);
+    color: var(--card-foreground);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    position: relative;
+  }
+  .order-detail-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--foreground);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two-col-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .admin-sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      transform: translateX(-100%);
+    }
+    .admin-sidebar.open {
+      transform: translateX(0);
+    }
+    .mobile-sidebar-btn {
+      display: inline-flex;
+    }
+    .file-manager-container {
+      grid-template-columns: 1fr;
+    }
+    .file-manager-sidebar {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      padding-right: 0;
+      padding-bottom: 12px;
+    }
+  }
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .admin-content { padding: 16px; }
+    .admin-header { padding: 0 16px; }
+    input, select, textarea { font-size: 16px !important; }
+  }
+</style>
 </head>
-<body style="background:#FAF6ED; font-family:var(--mono);">
+<body>
 
 <!-- Admin Passkey Gate -->
-<div id="adminAuthModal" style="position:fixed; inset:0; background:rgba(43,38,32,0.98); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px;">
-  <div style="background:#FAF6ED; border:3px solid var(--rust); padding:40px; max-width:400px; width:100%; text-align:center; box-shadow:0 25px 50px rgba(0,0,0,0.5);">
-    <div style="font-family:var(--stamp); font-size:11px; text-transform:uppercase; color:var(--rust); letter-spacing:0.2em; margin-bottom:10px;">★ Restricted Command Vault</div>
-    <h2 style="font-family:var(--display); font-size:24px; margin-bottom:20px; color:var(--ink);">Admin Passkey Required</h2>
-    <input type="password" id="adminPassInput" placeholder="Enter passkey..." autofocus onkeydown="if(event.key==='Enter') verifyAdminPassword()" style="width:100%; padding:12px; border:1.5px solid var(--ink); margin-bottom:16px; font-family:var(--mono); text-align:center; font-size:16px;">
-    <button onclick="verifyAdminPassword()" class="btn-stamp" style="width:100%; padding:14px; font-size:13px; cursor:pointer;">Unlock Ledger →</button>
+<div id="adminAuthModal" class="auth-backdrop">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="auth-logo">P.</div>
+      <div>
+        <div style="font-family:var(--font-display); font-weight:700; font-size:16px;">PLEATED. Admin</div>
+        <div style="font-size:12px; color:var(--muted-foreground);">Archive &amp; Ledger Command Center</div>
+      </div>
+    </div>
+    <h2 style="font-family:var(--font-display); font-size:20px; font-weight:700; margin:0 0 6px;">Sign in to Ledger</h2>
+    <p style="font-size:13px; color:var(--muted-foreground); margin:0 0 18px;">Enter your admin passkey to access orders, catalog inventory, and cloud storage.</p>
+    <label class="ui-label" for="adminPassInput">Passkey</label>
+    <input type="password" id="adminPassInput" class="ui-input" placeholder="Enter passkey..." onkeydown="if(event.key==='Enter') verifyAdminPassword()" style="margin-bottom:16px;">
+    <button onclick="verifyAdminPassword()" class="ui-btn ui-btn-primary" style="width:100%;">Unlock Ledger →</button>
   </div>
 </div>
 
-<div class="page-transition-overlay" id="pageTransition"></div>
+<!-- Main App Shell -->
+<div id="adminMainContent" style="display:none;">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleAdminSidebar(false)"></div>
 
-<!-- HIDDEN CONTENT UNTIL UNLOCKED -->
-<div id="adminMainContent" style="display: none;">
-  <div class="fullscreen-menu" id="fullscreenMenu">
-    <button class="menu-close-btn" id="menuCloseBtn" aria-label="Close menu">✕</button>
-    <div class="menu-items-container">
-      <a href="index.html" class="menu-item-link transition-link">Home</a>
-      <a href="shop.html" class="menu-item-link transition-link">Shop</a>
-      <a href="about.html" class="menu-item-link transition-link">About</a>
-      <a href="journal.html" class="menu-item-link transition-link">Journal</a>
-      <a href="admin.html" class="menu-item-link transition-link">Admin Ledger</a>
-    </div>
-    <div class="menu-footer-note">PLEATED. VINTAGE WORKSHOP — 2026</div>
-  </div>
+  <div class="admin-shell">
+    <!-- Left Sidebar (Shadcn Admin Layout) -->
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="sidebar-brand">
+          <div class="sidebar-brand-icon">P.</div>
+          <div class="sidebar-brand-text">
+            <span class="sidebar-brand-title">PLEATED.</span>
+            <span class="sidebar-brand-sub">Shadcn Admin</span>
+          </div>
+        </a>
+        <button class="mobile-sidebar-btn" onclick="toggleAdminSidebar(false)" aria-label="Close sidebar" style="width:30px; height:30px;">✕</button>
+      </div>
 
-  <header id="siteHeader">
-    <div class="wrap nav">
-      <div class="nav-left">
-        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <nav class="sidebar-nav">
+        <div>
+          <div class="nav-group-label">General</div>
+          <div class="nav-list">
+            <button onclick="switchAdminTab('overview')" id="tabBtn_overview" class="nav-item active">
+              <span class="nav-item-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                <span>Dashboard</span>
+              </span>
+            </button>
+            <button onclick="switchAdminTab('orders')" id="tabBtn_orders" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+                <span>Orders Ledger</span>
+              </span>
+              <span class="nav-badge" id="navOrdersBadge">0</span>
+            </button>
+            <button onclick="switchAdminTab('products')" id="tabBtn_products" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                <span>Products &amp; Sizes</span>
+              </span>
+              <span class="nav-badge" id="navProductsBadge">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Cloud &amp; Storage</div>
+          <div class="nav-list">
+            <button onclick="switchAdminTab('b2storage')" id="tabBtn_b2storage" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                <span>Backblaze B2</span>
+              </span>
+            </button>
+            <button onclick="switchAdminTab('supabase')" id="tabBtn_supabase" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+                <span>Supabase Cloud</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Engagement</div>
+          <div class="nav-list">
+            <button onclick="switchAdminTab('restock')" id="tabBtn_restock" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                <span>Restock Alerts</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="shop.html" target="_blank" class="nav-item">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+            <span>Open Live Shop</span>
+          </span>
+        </a>
+        <button onclick="logoutAdmin()" class="nav-item" style="color:var(--destructive);">
+          <span class="nav-item-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+            <span>Lock Ledger</span>
+          </span>
         </button>
       </div>
-      <a href="index.html" class="brandmark transition-link">
-        <svg class="brand-logo" viewBox="0 0 300 60">
-          <text x="0" y="28" font-family="Bitter, serif" font-weight="900" font-size="26" letter-spacing="4" fill="#2B2620">PLEATED<tspan fill="#351E10">.</tspan></text>
-          <text x="1" y="46" font-family="Special Elite, monospace" font-size="9" letter-spacing="3" fill="#351E10">VINTAGE CLOTHING CO.</text>
-        </svg>
-      </a>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <a href="shop.html" target="_blank" class="btn-stamp" style="padding:6px 14px; font-size:11px; text-decoration:none; background:#FAF6ED; color:var(--ink);">Live Shop →</a>
-      </div>
-    </div>
-  </header>
+    </aside>
 
-  <main style="max-width: 1200px; margin: 120px auto 80px; padding: 0 24px;">
-    
-    <!-- Top Action Header & Quick Stats -->
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
-      <div>
-        <div style="font-family:var(--stamp); font-size:11px; text-transform:uppercase; color:var(--rust); margin-bottom:8px;">★ Secure Command Center</div>
-        <h1 style="font-family:var(--display); font-size:36px; margin:0;">Cloud Database & Vault Admin</h1>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button onclick="switchAdminTab('b2storage')" class="btn-stamp" style="padding:8px 14px; font-size:11px; background:#fff;">☁ Backblaze B2 Keys</button>
-        <button onclick="exportVaultBackup()" class="btn-stamp" style="padding:8px 14px; font-size:11px; background:#FAF6ED;">💾 Backup JSON</button>
-        <button onclick="logoutAdmin()" class="btn-stamp" style="padding:8px 14px; font-size:11px; background:var(--ink-soft); border-color:var(--ink-soft); color:var(--paper);">Lock Ledger</button>
-      </div>
-    </div>
-
-    <!-- BACKBLAZE B2 CLOUD ACTIVE BANNER -->
-    <div style="background:#FAF6ED; border:2px solid var(--ink); padding:14px 20px; margin-bottom:28px; box-shadow:0 4px 15px rgba(0,0,0,0.04);">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-        <div>
-          <span style="font-family:var(--stamp); background:var(--ink); color:#fff; font-size:10px; padding:3px 7px; letter-spacing:0.1em; text-transform:uppercase; display:inline-block; margin-bottom:4px;">☁ Cloud Engine Active — Backblaze B2</span>
-          <div style="font-size:12.5px; font-weight:700; color:var(--ink);">Direct B2 Bucket: <code>8a49fb803b77d6e7af1a041a</code> | S3 Endpoint: <code>s3.us-east-005.backblazeb2.com</code></div>
-          <div style="font-size:11px; color:var(--ink-soft); margin-top:2px;">Dual-cloud resilience active: Supabase PostgreSQL database + Supabase pleated-assets CDN + Backblaze B2 storage.</div>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button onclick="switchAdminTab('b2storage')" class="btn-stamp" style="padding:8px 14px; font-size:11px;">Configure B2 Cloud Keys →</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- NAVIGATION TABS -->
-    <div style="display:flex; gap:8px; margin-bottom:24px; border-bottom:2px solid var(--ink); padding-bottom:12px; overflow-x:auto;">
-      <button onclick="switchAdminTab('products')" id="tabBtn_products" class="btn-stamp active" style="padding:10px 18px; font-size:12px;">📦 Garment Products & Sizes</button>
-      <button onclick="switchAdminTab('orders')" id="tabBtn_orders" class="btn-stamp" style="padding:10px 18px; font-size:12px; background:#FAF6ED; color:var(--ink);">🧾 Customer Orders</button>
-      <button onclick="switchAdminTab('supabase')" id="tabBtn_supabase" class="btn-stamp" style="padding:10px 18px; font-size:12px; background:#FAF6ED; color:var(--ink);">⚡ Supabase Cloud</button>
-      <button onclick="switchAdminTab('b2storage')" id="tabBtn_b2storage" class="btn-stamp" style="padding:10px 18px; font-size:12px; background:#FAF6ED; color:var(--ink);">☁ Backblaze B2 Storage</button>
-      <button onclick="switchAdminTab('restock')" id="tabBtn_restock" class="btn-stamp" style="padding:10px 18px; font-size:12px; background:#FAF6ED; color:var(--ink);">💌 Restock Alerts</button>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- TAB 1: GARMENT PRODUCTS & SIZES            -->
-    <!-- ========================================== -->
-    <div id="tabContent_products" class="admin-tab-pane">
-      <!-- Product Adder -->
-      <div style="background:#fff; border:2px solid var(--ink); padding:24px; margin-bottom:36px; box-shadow:0 10px 30px rgba(0,0,0,0.04);">
-        <h3 style="font-family:var(--display); font-size:22px; margin-bottom:8px;">Add New Archival Garment</h3>
-        <p style="font-size:12px; color:var(--ink-soft); margin-bottom:18px;">Publish directly to the live catalog. Attach up to 5 curated images or Backblaze B2 URLs.</p>
-        
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:16px;">
-          <input type="text" id="addName" placeholder="Product Name *" style="padding:12px; border:1.5px solid var(--ink); font-family:var(--mono);">
-          <input type="text" id="addCode" placeholder="Code (e.g. BFSP, PL-101) *" style="padding:12px; border:1.5px solid var(--ink); font-family:var(--mono);">
-          <input type="number" id="addPrice" placeholder="Price (৳) *" style="padding:12px; border:1.5px solid var(--ink); font-family:var(--mono);">
-          <select id="addCategory" style="padding:12px; border:1.5px solid var(--ink); font-family:var(--mono); background:#FAF6ED; cursor:pointer;">
-            <option value="Knitwear">Knitwear</option>
-            <option value="Outerwear">Outerwear</option>
-            <option value="Trousers">Trousers</option>
-            <option value="Shirts">Shirts</option>
-          </select>
+    <!-- Main Content Column -->
+    <div class="admin-main-wrap">
+      <!-- Top Header -->
+      <header class="admin-header">
+        <div class="header-left">
+          <button class="mobile-sidebar-btn" onclick="toggleAdminSidebar(true)" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <span id="headerSectionTitle" style="font-weight:600; font-size:14px;">Dashboard</span>
         </div>
 
-        <div style="margin-bottom:18px; border:1px dashed var(--line); padding:16px; background:#FAF6ED;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <label style="font-size:12px; font-weight:bold; text-transform:uppercase; letter-spacing:0.05em;">Curated Garment Visuals (Up to 5 images)</label>
-            <span style="font-size:10.5px; color:var(--rust); font-weight:600;">★ Can use Backblaze B2 or local upload</span>
-          </div>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+        <div class="header-right">
+          <button onclick="exportVaultBackup()" class="ui-btn ui-btn-outline ui-btn-sm">Backup JSON</button>
+          <button onclick="toggleAdminTheme()" class="ui-btn ui-btn-outline ui-btn-icon" id="themeToggleBtn" title="Toggle Light/Dark theme" aria-label="Toggle theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="admin-content">
+
+        <!-- ========================================== -->
+        <!-- TAB 0: OVERVIEW DASHBOARD                  -->
+        <!-- ========================================== -->
+        <div id="tabContent_overview" class="admin-tab-pane">
+          <div class="page-header">
             <div>
-              <span style="font-size:11px; color:var(--rust); display:block; margin-bottom:4px; font-weight:600;">Image Slot 1 (Primary / Cover) *</span>
-              <input type="file" id="addImg1" accept="image/*" style="width:100%; font-size:11px;">
+              <h1 class="page-title">Dashboard</h1>
+              <p class="page-subtitle">Real-time store overview synced with Supabase &amp; Backblaze B2.</p>
             </div>
-            <div>
-              <span style="font-size:11px; color:var(--ink-soft); display:block; margin-bottom:4px; font-weight:600;">Image Slot 2</span>
-              <input type="file" id="addImg2" accept="image/*" style="width:100%; font-size:11px;">
-            </div>
-            <div>
-              <span style="font-size:11px; color:var(--ink-soft); display:block; margin-bottom:4px; font-weight:600;">Image Slot 3</span>
-              <input type="file" id="addImg3" accept="image/*" style="width:100%; font-size:11px;">
-            </div>
-            <div>
-              <span style="font-size:11px; color:var(--ink-soft); display:block; margin-bottom:4px; font-weight:600;">Image Slot 4</span>
-              <input type="file" id="addImg4" accept="image/*" style="width:100%; font-size:11px;">
-            </div>
-            <div>
-              <span style="font-size:11px; color:var(--ink-soft); display:block; margin-bottom:4px; font-weight:600;">Image Slot 5</span>
-              <input type="file" id="addImg5" accept="image/*" style="width:100%; font-size:11px;">
-            </div>
-          </div>
-        </div>
-
-        <textarea id="addDesc" placeholder="Product Description & Construction Notes *" rows="3" style="width:100%; padding:12px; border:1.5px solid var(--ink); font-family:var(--mono); margin-bottom:16px;"></textarea>
-        
-        <!-- New Product Initial Size Availability Picker -->
-        <div style="margin-bottom:18px; border:1px dashed var(--line); padding:16px; background:#FAF6ED;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-            <label style="font-size:12px; font-weight:bold; text-transform:uppercase; letter-spacing:0.05em;">Initial Garment Size Availability</label>
-            <span style="font-size:11px; color:var(--ink-soft);">Click any size to cross it out if unavailable upfront</span>
-          </div>
-          <div id="newProductSizesContainer" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
-        </div>
-        
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-          <button id="publishBtn" onclick="addDBProduct()" class="btn-stamp" style="padding:12px 24px; cursor:pointer;">Publish Product To Live Shop</button>
-        </div>
-        
-        <h4 style="margin-top:28px; font-size:14px; border-bottom:1px dashed var(--line); padding-bottom:8px;">Live Database Products & Sizing Controls:</h4>
-        <div id="adminProductsList" style="margin-top:14px; display:flex; flex-direction:column; gap:10px;">
-          <span style="font-size:12px; color:gray;">Connecting to database...</span>
-        </div>
-      </div>
-
-      <!-- Category Manager -->
-      <div style="background:#fff; border:2px solid var(--ink); padding:24px; margin-bottom:36px; box-shadow:0 10px 30px rgba(0,0,0,0.04);">
-        <h3 style="font-family:var(--display); font-size:22px; margin-bottom:12px;">Category Manager</h3>
-        <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
-          <input type="text" id="newCategoryInput" placeholder="New Category Name..." style="flex:1; min-width:200px; padding:12px; border:1.5px solid var(--ink); background:#FAF6ED; font-family:var(--mono);">
-          <button onclick="addDBCategory()" class="btn-stamp" style="padding:12px 24px; cursor:pointer;">Add Category</button>
-        </div>
-        <div id="categoryListContainer" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
-      </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- TAB 2: DATA TABLE 8 - CUSTOMER ORDERS      -->
-    <!-- ========================================== -->
-    <div id="tabContent_orders" class="admin-tab-pane" style="display:none;">
-      <div style="background:#fff; border:2px solid var(--ink); padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.04);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-          <div>
-            <h3 style="font-family:var(--display); font-size:24px; margin:0 0 4px;">Live Customer Orders</h3>
-            <p style="font-size:12px; color:var(--ink-soft); margin:0;">Wide responsive data table with sticky first column (Data Table 8).</p>
-          </div>
-          <button onclick="exportOrdersCSV()" class="btn-stamp" style="padding:8px 16px; font-size:11px;">Export Orders CSV</button>
-        </div>
-
-        <!-- Data Table Toolbar -->
-        <div class="data-table-toolbar">
-          <input type="text" id="orderSearchInput" oninput="renderOrdersDataTable()" placeholder="Search by code, customer, phone..." class="data-table-search">
-          <div class="data-table-filter-pills">
-            <button onclick="setOrderFilter('all')" id="orderFilter_all" class="table-filter-btn active">All</button>
-            <button onclick="setOrderFilter('pending')" id="orderFilter_pending" class="table-filter-btn">Pending</button>
-            <button onclick="setOrderFilter('paid')" id="orderFilter_paid" class="table-filter-btn">Paid</button>
-            <button onclick="setOrderFilter('shipped')" id="orderFilter_shipped" class="table-filter-btn">Shipped</button>
-          </div>
-        </div>
-
-        <!-- Scrollable Wide Data Table -->
-        <div style="overflow-x:auto;" id="ordersDataTableContainer">
-          <p style="color:var(--ink-soft); font-size:13px; padding:20px;">Accessing live cloud orders...</p>
-        </div></div>
-      </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- TAB 3: BACKBLAZE B2 & FILE MANAGER 1       -->
-    <!-- ========================================== -->
-    <div id="tabContent_b2storage" class="admin-tab-pane" style="display:none;">
-      <div style="background:#fff; border:2px solid var(--ink); padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.04); margin-bottom:32px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
-          <div>
-            <div style="font-family:var(--stamp); font-size:11px; text-transform:uppercase; color:var(--rust); margin-bottom:4px;">★ S3 Compatible Cloud Vault</div>
-            <h3 style="font-family:var(--display); font-size:24px; margin:0 0 6px;">Backblaze B2 Storage Integration</h3>
-            <p style="font-size:12px; color:var(--ink-soft); margin:0;">Zero egress fees. Unlimited high-performance storage for all pleated garment imagery.</p>
-          </div>
-          <button onclick="testB2Connection()" class="btn-stamp" style="padding:8px 16px; font-size:11px;">Test B2 Connection</button>
-        </div>
-
-        <!-- Config Grid -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; background:#FAF6ED; border:1.5px solid var(--ink); padding:16px; margin-bottom:24px;">
-          <div>
-            <label style="font-size:10.5px; font-weight:700; text-transform:uppercase;">Bucket ID</label>
-            <input type="text" id="b2BucketId" value="8a49fb803b77d6e7af1a041a" style="width:100%; padding:8px; font-family:var(--mono); font-size:11.5px; border:1px solid var(--ink); background:#fff; margin-top:4px;">
-          </div>
-          <div>
-            <label style="font-size:10.5px; font-weight:700; text-transform:uppercase;">B2 Endpoint</label>
-            <input type="text" id="b2Endpoint" value="s3.us-east-005.backblazeb2.com" style="width:100%; padding:8px; font-family:var(--mono); font-size:11.5px; border:1px solid var(--ink); background:#fff; margin-top:4px;">
-          </div>
-          <div>
-            <label style="font-size:10.5px; font-weight:700; text-transform:uppercase;">Key ID</label>
-            <input type="text" id="b2KeyId" value="a9b0b767fa4a" style="width:100%; padding:8px; font-family:var(--mono); font-size:11.5px; border:1px solid var(--ink); background:#fff; margin-top:4px;">
-          </div>
-          <div>
-            <label style="font-size:10.5px; font-weight:700; text-transform:uppercase;">Application Key (Secret)</label>
-            <input type="password" id="b2AppKey" placeholder="Enter B2 Application Key..." style="width:100%; padding:8px; font-family:var(--mono); font-size:11.5px; border:1px solid var(--ink); background:#fff; margin-top:4px;">
-          </div>
-        </div>
-
-        <!-- FILE MANAGER 1: DRIVE EXPLORER WITH FOLDER TREE -->
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <h4 style="margin:0; font-family:var(--stamp); font-size:13px; text-transform:uppercase;">File Manager 1 — Cloud Drive Explorer</h4>
-          <span style="font-size:11px; color:var(--ink-soft);">Browse, preview, and upload garment visuals directly</span>
-        </div>
-
-        <div class="file-manager-container">
-          <!-- Left Folder Tree -->
-          <div class="file-manager-sidebar">
-            <div class="file-manager-tree-title">📁 Drive Explorer</div>
-            <ul class="folder-tree-list">
-              <li class="folder-tree-item active" onclick="selectB2Folder('all')">
-                <span>📁 All Files</span>
-                <span id="b2TotalCountBadge" style="font-size:10px; opacity:0.7;">0</span>
-              </li>
-              <li class="folder-tree-item" onclick="selectB2Folder('product-images')">
-                <span>📁 product-images</span>
-              </li>
-              <li class="folder-tree-item" onclick="selectB2Folder('archive')">
-                <span>📁 archive</span>
-              </li>
-              <li class="folder-tree-item" onclick="selectB2Folder('campaigns')">
-                <span>📁 campaigns</span>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Right File Grid & Upload -->
-          <div class="file-manager-main">
-            <div class="file-manager-toolbar">
-              <div style="font-size:12px; font-weight:700;">Folder: <span id="currentB2FolderDisplay">/product-images</span></div>
-              <div style="display:flex; gap:8px;">
-                <input type="file" id="b2UploadInput" accept="image/*" style="display:none;" onchange="handleB2DirectUpload(this)">
-                <button onclick="document.getElementById('b2UploadInput').click()" class="btn-stamp" style="padding:6px 14px; font-size:11px;">+ Upload to B2</button>
-              </div>
-            </div>
-
-            <div class="file-manager-grid" id="b2FileGrid">
-              <!-- Dynamically populated files -->
-              <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--ink-soft); font-size:12px;">
-                No files uploaded yet in this Backblaze B2 bucket. Click "+ Upload to B2" to upload high-res visuals.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- TAB 4: RESTOCK ALERTS ("ECOMMERCE 4")      -->
-    <!-- ========================================== -->
-    <div id="tabContent_restock" class="admin-tab-pane" style="display:none;">
-      <div style="background:#fff; border:2px solid var(--ink); padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.04);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
-          <div>
-            <h3 style="font-family:var(--display); font-size:24px; margin:0 0 4px;">Restock Notification Leads</h3>
-            <p style="font-size:12px; color:var(--ink-soft); margin:0;">Customer contact requests captured from sold-out pieces ("Ecommerce 4").</p>
-          </div>
-          <button onclick="clearRestockLeads()" class="btn-stamp" style="padding:8px 14px; font-size:11px; background:#FAF6ED; color:var(--rust);">Clear Leads</button>
-        </div>
-
-        <div id="restockLeadsContainer" style="overflow-x:auto;">
-          <!-- Dynamically populated leads -->
-        </div>
-      </div>
-    </div>
-
-      <!-- ========================================== -->
-    <!-- TAB 5: SUPABASE CLOUD DATABASE & STORAGE    -->
-    <!-- ========================================== -->
-    <div id="tabContent_supabase" class="admin-tab-pane" style="display:none;">
-      <div style="background:#fff; border:2px solid var(--ink); padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.04); margin-bottom:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:20px; border-bottom:1.5px solid var(--line); padding-bottom:16px;">
-          <div>
-            <div style="font-family:var(--stamp); color:var(--rust); font-size:11px; letter-spacing:0.1em; text-transform:uppercase;">★ Active Cloud Database & Storage</div>
-            <h3 style="font-family:var(--display); font-size:24px; margin:4px 0;">Supabase Project: occlbnyyhnrslteklqgm</h3>
-            <p style="font-size:12px; color:var(--ink-soft); margin:0;">Real-time PostgREST endpoints, Supabase Storage CDN, and Postgres persistence.</p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button onclick="testSupabaseConnection()" class="btn-stamp" style="padding:10px 16px; font-size:11.5px; background:var(--ink); color:#fff; cursor:pointer;">⚡ Test Connection Live</button>
-            <button onclick="syncAllToSupabase()" class="btn-stamp" style="padding:10px 16px; font-size:11.5px; cursor:pointer;">🔄 Sync All Catalog to Supabase</button>
-          </div>
-        </div>
-
-        <div id="sbTestStatusBox" style="display:none; padding:12px 16px; font-size:12px; font-family:var(--mono); margin-bottom:20px; border:1.5px solid var(--ink);"></div>
-
-        <!-- Credentials Grid -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-bottom:24px;">
-          <div style="background:#FAF6ED; border:1.5px solid var(--ink); padding:16px;">
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--rust); margin-bottom:6px;">Project URL</div>
-            <code style="display:block; font-size:12px; background:#fff; padding:8px 10px; border:1px solid var(--line); word-break:break-all;">https://occlbnyyhnrslteklqgm.supabase.co</code>
-            <div style="font-size:10.5px; color:var(--ink-soft); margin-top:6px;">Direct REST & GraphQL API Gateway</div>
-          </div>
-
-          <div style="background:#FAF6ED; border:1.5px solid var(--ink); padding:16px;">
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--rust); margin-bottom:6px;">Publishable (Anon) Key</div>
-            <code style="display:block; font-size:12px; background:#fff; padding:8px 10px; border:1px solid var(--line); word-break:break-all;">sb_publishable_WlFfr1KGXVbzYaG-aZatUQ_sqFp55Ny</code>
-            <div style="font-size:10.5px; color:var(--ink-soft); margin-top:6px;">Client-safe key for shopfront reads and order submission</div>
-          </div>
-
-          <div style="background:#FAF6ED; border:1.5px solid var(--ink); padding:16px;">
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--rust); margin-bottom:6px;">Service Role (Secret) Key</div>
-            <code style="display:block; font-size:12px; background:#fff; padding:8px 10px; border:1px solid var(--line); word-break:break-all;">Active Service Key (Encrypted in Vault)</code>
-            <div style="font-size:10.5px; color:var(--ink-soft); margin-top:6px;">Admin authority for image storage uploads and catalog management</div>
-          </div>
-        </div>
-
-        <!-- Storage & Schema Section -->
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; align-items:start;">
-          <div style="background:#FAF6ED; border:1.5px solid var(--ink); padding:18px;">
-            <h4 style="margin:0 0 8px; font-family:var(--display); font-size:16px;">📦 Supabase Storage CDN (pleated-assets)</h4>
-            <p style="font-size:11.5px; color:var(--ink-soft); margin-bottom:12px; line-height:1.6;">
-              Public storage bucket hosting all product garment images and cloud catalog cache without bandwidth caps.
-            </p>
-            <div style="font-size:11px; font-family:var(--mono); margin-bottom:10px;">
-              <strong>Bucket:</strong> <code>pleated-assets</code> (Public)<br>
-              <strong>Status:</strong> <span style="color:#2e7d32; font-weight:700;">● Active & Ready</span><br>
-              <strong>Base CDN:</strong> <code>https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/</code>
-            </div>
-            <button onclick="window.open('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/products.json?t=' + Date.now(), '_blank')" class="btn-stamp" style="padding:8px 14px; font-size:11px; background:#fff; cursor:pointer;">View Live Cloud JSON →</button>
-          </div>
-
-          <div style="background:#FAF6ED; border:1.5px solid var(--ink); padding:18px;">
-            <h4 style="margin:0 0 8px; font-family:var(--display); font-size:16px;">🗄️ Postgres Database Schema (SQL)</h4>
-            <p style="font-size:11.5px; color:var(--ink-soft); margin-bottom:12px; line-height:1.6;">
-              Creates tables <code>categories</code>, <code>products</code>, <code>orders</code>, and <code>transactions</code> with Row-Level Security policies.
-            </p>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button onclick="copySQLSchema()" class="btn-stamp" style="padding:8px 14px; font-size:11px; background:#fff; cursor:pointer;" id="copySqlBtn">📋 Copy Complete SQL Script</button>
-              <a href="https://supabase.com/dashboard/project/occlbnyyhnrslteklqgm/sql" target="_blank" class="btn-stamp" style="padding:8px 14px; font-size:11px; background:var(--ink); color:#fff; text-decoration:none; display:inline-block;">Open Supabase SQL Editor ↗</a>
+              <button onclick="switchAdminTab('products')" class="ui-btn ui-btn-outline">+ Add Product</button>
+              <button onclick="exportOrdersCSV()" class="ui-btn ui-btn-primary">Download Orders CSV</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="ui-card">
+              <div class="ui-card-header" style="padding-bottom:8px;">
+                <span style="font-size:13px; font-weight:500;">Total Revenue</span>
+                <span style="color:var(--muted-foreground); font-size:13px;">৳</span>
+              </div>
+              <div class="ui-card-body" style="padding-top:0;">
+                <div class="stat-value" id="statTotalRevenue">৳0</div>
+                <div class="stat-meta">Across all recorded orders</div>
+              </div>
+            </div>
+
+            <div class="ui-card">
+              <div class="ui-card-header" style="padding-bottom:8px;">
+                <span style="font-size:13px; font-weight:500;">Total Orders</span>
+                <span style="color:var(--muted-foreground); font-size:13px;">#</span>
+              </div>
+              <div class="ui-card-body" style="padding-top:0;">
+                <div class="stat-value" id="statTotalOrders">0</div>
+                <div class="stat-meta" id="statPendingOrders">0 pending fulfillment</div>
+              </div>
+            </div>
+
+            <div class="ui-card">
+              <div class="ui-card-header" style="padding-bottom:8px;">
+                <span style="font-size:13px; font-weight:500;">Live Catalog</span>
+                <span style="color:var(--muted-foreground); font-size:13px;">PCS</span>
+              </div>
+              <div class="ui-card-body" style="padding-top:0;">
+                <div class="stat-value" id="statTotalProducts">0</div>
+                <div class="stat-meta">Active garments in archive</div>
+              </div>
+            </div>
+
+            <div class="ui-card">
+              <div class="ui-card-header" style="padding-bottom:8px;">
+                <span style="font-size:13px; font-weight:500;">Cloud Engine</span>
+                <span class="ui-badge ui-badge-success">Active</span>
+              </div>
+              <div class="ui-card-body" style="padding-top:0;">
+                <div class="stat-value" style="font-size:18px; padding-top:4px;">Dual-Cloud</div>
+                <div class="stat-meta">Supabase CDN + Backblaze B2</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="ui-card">
+              <div class="ui-card-header">
+                <div>
+                  <h3 class="ui-card-title">Recent Customer Orders</h3>
+                  <p class="ui-card-desc">Latest orders from checkout. Click any row to inspect details.</p>
+                </div>
+                <button onclick="switchAdminTab('orders')" class="ui-btn ui-btn-outline ui-btn-sm">View All →</button>
+              </div>
+              <div class="ui-card-body" id="overviewRecentOrders">
+                <p style="font-size:13px; color:var(--muted-foreground);">Loading recent orders...</p>
+              </div>
+            </div>
+
+            <div class="ui-card">
+              <div class="ui-card-header">
+                <div>
+                  <h3 class="ui-card-title">Quick Cloud Status</h3>
+                  <p class="ui-card-desc">Connected endpoints &amp; quick utilities.</p>
+                </div>
+              </div>
+              <div class="ui-card-body" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="padding:12px; border:1px solid var(--border); border-radius:var(--radius); font-size:12.5px;">
+                  <div style="font-weight:600;">Supabase Project</div>
+                  <div style="color:var(--muted-foreground); font-family:var(--font-mono); font-size:11.5px; margin-top:2px;">occlbnyyhnrslteklqgm.supabase.co</div>
+                </div>
+                <div style="padding:12px; border:1px solid var(--border); border-radius:var(--radius); font-size:12.5px;">
+                  <div style="font-weight:600;">Backblaze B2 Bucket</div>
+                  <div style="color:var(--muted-foreground); font-family:var(--font-mono); font-size:11.5px; margin-top:2px;">8a49fb803b77d6e7af1a041a</div>
+                </div>
+                <button onclick="switchAdminTab('b2storage')" class="ui-btn ui-btn-secondary" style="width:100%;">Manage B2 Keys &amp; Files</button>
+                <button onclick="switchAdminTab('supabase')" class="ui-btn ui-btn-outline" style="width:100%;">Inspect Supabase Schema &amp; CDN</button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
 
-  </main>
+        <!-- ========================================== -->
+        <!-- TAB 1: PRODUCTS & SIZES                    -->
+        <!-- ========================================== -->
+        <div id="tabContent_products" class="admin-tab-pane" style="display:none;">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Products &amp; Tailored Sizes</h1>
+              <p class="page-subtitle">Publish garments to Supabase CDN and manage per-size stock availability.</p>
+            </div>
+          </div>
+
+          <!-- Add New Product Card -->
+          <div class="ui-card" style="margin-bottom:24px;">
+            <div class="ui-card-header">
+              <div>
+                <h3 class="ui-card-title">Add New Archival Garment</h3>
+                <p class="ui-card-desc">Upload up to 5 curated photos. Images are automatically optimized and pushed to Supabase CDN.</p>
+              </div>
+            </div>
+            <div class="ui-card-body">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:14px; margin-bottom:16px;">
+                <div>
+                  <label class="ui-label" for="addName">Product Name *</label>
+                  <input type="text" id="addName" class="ui-input" placeholder="e.g. Brown Full Sleeve Polo">
+                </div>
+                <div>
+                  <label class="ui-label" for="addCode">Product Code *</label>
+                  <input type="text" id="addCode" class="ui-input" placeholder="e.g. BFSP, PL-101">
+                </div>
+                <div>
+                  <label class="ui-label" for="addPrice">Price (৳) *</label>
+                  <input type="number" id="addPrice" class="ui-input" placeholder="1499">
+                </div>
+                <div>
+                  <label class="ui-label" for="addCategory">Category *</label>
+                  <select id="addCategory" class="ui-select">
+                    <option value="Knitwear">Knitwear</option>
+                    <option value="Outerwear">Outerwear</option>
+                    <option value="Trousers">Trousers</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Initial Size Availability -->
+              <div style="padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--muted); margin-bottom:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                  <span style="font-size:12.5px; font-weight:600;">Initial Size Availability</span>
+                  <span style="font-size:11.5px; color:var(--muted-foreground);">Click any size to mark it Out of Stock</span>
+                </div>
+                <div id="newProductSizesContainer" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+              </div>
+
+              <!-- 5 Image Upload Slots -->
+              <div style="margin-bottom:16px;">
+                <label class="ui-label">Garment Visuals (Up to 5 Photos)</label>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:10px;">
+                  <div style="padding:10px; border:1px dashed var(--border); border-radius:var(--radius);">
+                    <div style="font-size:11px; font-weight:600; margin-bottom:6px;">Photo 1 (Main) *</div>
+                    <input type="file" id="addImg1" accept="image/*" style="width:100%; font-size:11px;">
+                  </div>
+                  <div style="padding:10px; border:1px dashed var(--border); border-radius:var(--radius);">
+                    <div style="font-size:11px; font-weight:600; margin-bottom:6px;">Photo 2</div>
+                    <input type="file" id="addImg2" accept="image/*" style="width:100%; font-size:11px;">
+                  </div>
+                  <div style="padding:10px; border:1px dashed var(--border); border-radius:var(--radius);">
+                    <div style="font-size:11px; font-weight:600; margin-bottom:6px;">Photo 3</div>
+                    <input type="file" id="addImg3" accept="image/*" style="width:100%; font-size:11px;">
+                  </div>
+                  <div style="padding:10px; border:1px dashed var(--border); border-radius:var(--radius);">
+                    <div style="font-size:11px; font-weight:600; margin-bottom:6px;">Photo 4</div>
+                    <input type="file" id="addImg4" accept="image/*" style="width:100%; font-size:11px;">
+                  </div>
+                  <div style="padding:10px; border:1px dashed var(--border); border-radius:var(--radius);">
+                    <div style="font-size:11px; font-weight:600; margin-bottom:6px;">Photo 5</div>
+                    <input type="file" id="addImg5" accept="image/*" style="width:100%; font-size:11px;">
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-bottom:16px;">
+                <label class="ui-label" for="addDesc">Garment Story &amp; Specifications *</label>
+                <textarea id="addDesc" rows="3" class="ui-textarea" placeholder="Fabric weight, measurements, care instructions..."></textarea>
+              </div>
+
+              <button id="publishBtn" onclick="addDBProduct()" class="ui-btn ui-btn-primary">Publish Product To Live Shop</button>
+            </div>
+          </div>
+
+          <!-- Category Manager -->
+          <div class="ui-card" style="margin-bottom:24px;">
+            <div class="ui-card-header">
+              <div>
+                <h3 class="ui-card-title">Category Manager</h3>
+                <p class="ui-card-desc">Organize catalog filter tabs.</p>
+              </div>
+            </div>
+            <div class="ui-card-body">
+              <div style="display:flex; gap:10px; max-width:440px; margin-bottom:14px;">
+                <input type="text" id="newCategoryInput" class="ui-input" placeholder="New category name (e.g. Denim)">
+                <button onclick="addDBCategory()" class="ui-btn ui-btn-primary">+ Add</button>
+              </div>
+              <div id="categoryListContainer" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            </div>
+          </div>
+
+          <!-- Live Products List -->
+          <div class="ui-card">
+            <div class="ui-card-header">
+              <div>
+                <h3 class="ui-card-title">Live Catalog Inventory</h3>
+                <p class="ui-card-desc">Toggle individual sizes as Out of Stock or permanently remove items.</p>
+              </div>
+              <button onclick="fetchDBProducts()" class="ui-btn ui-btn-outline ui-btn-sm">Refresh</button>
+            </div>
+            <div class="ui-card-body" id="adminProductsList">
+              <p style="font-size:13px; color:var(--muted-foreground);">Loading products...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: CUSTOMER ORDERS LEDGER              -->
+        <!-- ========================================== -->
+        <div id="tabContent_orders" class="admin-tab-pane" style="display:none;">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Customer Orders Ledger</h1>
+              <p class="page-subtitle">Inspect order details, phone numbers, sizes, and update fulfillment status.</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button onclick="fetchDBOrders()" class="ui-btn ui-btn-outline">Refresh</button>
+              <button onclick="exportOrdersCSV()" class="ui-btn ui-btn-primary">Export Orders CSV</button>
+            </div>
+          </div>
+
+          <div class="ui-card">
+            <div class="ui-card-header">
+              <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; width:100%; justify-content:space-between;">
+                <input type="text" id="orderSearchInput" oninput="renderOrdersDataTable()" placeholder="Search by invoice code, name, phone..." class="ui-input" style="max-width:340px;">
+                <div class="tabs-pills">
+                  <button onclick="setOrderFilter('all')" id="orderFilter_all" class="table-filter-btn active">All</button>
+                  <button onclick="setOrderFilter('pending')" id="orderFilter_pending" class="table-filter-btn">Pending</button>
+                  <button onclick="setOrderFilter('paid')" id="orderFilter_paid" class="table-filter-btn">Paid</button>
+                  <button onclick="setOrderFilter('shipped')" id="orderFilter_shipped" class="table-filter-btn">Shipped</button>
+                </div>
+              </div>
+            </div>
+            <div class="ui-card-body">
+              <div id="ordersDataTableContainer">
+                <p style="font-size:13px; color:var(--muted-foreground);">Connecting to order records...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: BACKBLAZE B2 STORAGE                -->
+        <!-- ========================================== -->
+        <div id="tabContent_b2storage" class="admin-tab-pane" style="display:none;">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Backblaze B2 Storage</h1>
+              <p class="page-subtitle">Configure S3 credentials and manage uploaded assets.</p>
+            </div>
+            <button onclick="testB2Connection()" class="ui-btn ui-btn-primary">Test &amp; Save B2 Keys</button>
+          </div>
+
+          <div class="ui-card" style="margin-bottom:24px;">
+            <div class="ui-card-header">
+              <div>
+                <h3 class="ui-card-title">B2 Bucket Credentials</h3>
+                <p class="ui-card-desc">Bucket ID: 8a49fb803b77d6e7af1a041a | Endpoint: s3.us-east-005.backblazeb2.com</p>
+              </div>
+            </div>
+            <div class="ui-card-body">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+                <div>
+                  <label class="ui-label" for="b2BucketId">Bucket ID</label>
+                  <input type="text" id="b2BucketId" class="ui-input" value="8a49fb803b77d6e7af1a041a" readonly>
+                </div>
+                <div>
+                  <label class="ui-label" for="b2Endpoint">S3 Endpoint</label>
+                  <input type="text" id="b2Endpoint" class="ui-input" value="s3.us-east-005.backblazeb2.com">
+                </div>
+                <div>
+                  <label class="ui-label" for="b2KeyId">Key ID</label>
+                  <input type="text" id="b2KeyId" class="ui-input" value="a9b0b767fa4a">
+                </div>
+                <div>
+                  <label class="ui-label" for="b2AppKey">Application Key (Secret)</label>
+                  <input type="password" id="b2AppKey" class="ui-input" placeholder="Enter B2 Application Key...">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ui-card">
+            <div class="ui-card-header">
+              <div>
+                <h3 class="ui-card-title">Cloud Drive Explorer</h3>
+                <p class="ui-card-desc">Browse, preview, and upload garment visuals directly.</p>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span style="font-size:12px; color:var(--muted-foreground);">Folder: <strong id="currentB2FolderDisplay">/all</strong></span>
+                <input type="file" id="b2UploadInput" accept="image/*" style="display:none;" onchange="handleB2DirectUpload(this)">
+                <button onclick="document.getElementById('b2UploadInput').click()" class="ui-btn ui-btn-primary ui-btn-sm">+ Upload to B2</button>
+              </div>
+            </div>
+            <div class="ui-card-body">
+              <div class="file-manager-container">
+                <div class="file-manager-sidebar">
+                  <div style="font-size:11px; font-weight:600; text-transform:uppercase; color:var(--muted-foreground); margin-bottom:10px;">Folders</div>
+                  <ul class="folder-tree-list">
+                    <li class="folder-tree-item active" onclick="selectB2Folder('all')">
+                      <span>All Files</span>
+                      <span id="b2TotalCountBadge" style="font-size:11px; opacity:0.8;">0</span>
+                    </li>
+                    <li class="folder-tree-item" onclick="selectB2Folder('product-images')">
+                      <span>product-images</span>
+                    </li>
+                    <li class="folder-tree-item" onclick="selectB2Folder('archive')">
+                      <span>archive</span>
+                    </li>
+                    <li class="folder-tree-item" onclick="selectB2Folder('campaigns')">
+                      <span>campaigns</span>
+                    </li>
+                  </ul>
+                </div>
+                <div class="file-manager-grid" id="b2FileGrid">
+                  <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--muted-foreground); font-size:13px;">
+                    No files uploaded yet in this Backblaze B2 bucket.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: RESTOCK ALERTS                      -->
+        <!-- ========================================== -->
+        <div id="tabContent_restock" class="admin-tab-pane" style="display:none;">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Restock Notification Leads</h1>
+              <p class="page-subtitle">Customer contact requests captured for out-of-stock garments.</p>
+            </div>
+            <button onclick="clearRestockLeads()" class="ui-btn ui-btn-destructive">Clear All Leads</button>
+          </div>
+
+          <div class="ui-card">
+            <div class="ui-card-body" id="restockLeadsContainer">
+              <p style="font-size:13px; color:var(--muted-foreground);">Loading restock leads...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: SUPABASE CLOUD                      -->
+        <!-- ========================================== -->
+        <div id="tabContent_supabase" class="admin-tab-pane" style="display:none;">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Supabase Cloud Database &amp; CDN</h1>
+              <p class="page-subtitle">Active Project: occlbnyyhnrslteklqgm</p>
+            </div>
+            <button onclick="window.open('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/products.json?t=' + Date.now(), '_blank')" class="ui-btn ui-btn-primary">View Live Cloud JSON →</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-bottom:24px;">
+            <div class="ui-card">
+              <div class="ui-card-header"><h3 class="ui-card-title">Project URL</h3></div>
+              <div class="ui-card-body">
+                <code style="display:block; font-family:var(--font-mono); font-size:12px; background:var(--muted); padding:10px; border-radius:6px; word-break:break-all;">https://occlbnyyhnrslteklqgm.supabase.co</code>
+              </div>
+            </div>
+            <div class="ui-card">
+              <div class="ui-card-header"><h3 class="ui-card-title">Publishable (Anon) Key</h3></div>
+              <div class="ui-card-body">
+                <code style="display:block; font-family:var(--font-mono); font-size:12px; background:var(--muted); padding:10px; border-radius:6px; word-break:break-all;">sb_publishable_WlFfr1KGXVbzYaG-aZatUQ_sqFp55Ny</code>
+              </div>
+            </div>
+            <div class="ui-card">
+              <div class="ui-card-header"><h3 class="ui-card-title">Storage Bucket</h3></div>
+              <div class="ui-card-body">
+                <code style="display:block; font-family:var(--font-mono); font-size:12px; background:var(--muted); padding:10px; border-radius:6px;">pleated-assets (Public CDN)</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
 </div>
 
-<!-- ========================================== -->
-<!-- ORDER DETAILS MODAL (FULL LEDGER VIEW)     -->
-<!-- ========================================== -->
+<!-- Order Details Dialog -->
 <div id="adminOrderDetailModal" class="order-detail-backdrop" onclick="closeAdminOrderDetail(event)">
   <div class="order-detail-card" onclick="event.stopPropagation()">
     <button type="button" class="order-detail-close" onclick="closeAdminOrderDetail(event)" aria-label="Close details">✕</button>
-    <div id="adminOrderDetailContent">
-      <!-- Populated dynamically by openAdminOrderDetail() -->
-    </div>
+    <div id="adminOrderDetailContent"></div>
   </div>
 </div>
 
@@ -413,8 +1300,20 @@
     localStorage.removeItem('pleated_admin_auth');
     window.location.reload();
   }
-  window.verifyAdminPassword = verifyAdminPassword;
-  window.logoutAdmin = logoutAdmin;
+
+  function toggleAdminTheme() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('pleated_admin_theme', isDark ? 'dark' : 'light');
+  }
+
+  function toggleAdminSidebar(forceOpen) {
+    const sidebar = document.getElementById('adminSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!sidebar || !backdrop) return;
+    const open = typeof forceOpen === 'boolean' ? forceOpen : !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+  }
 
   const STANDARD_SIZES = ['S', 'M', 'L', 'XL'];
   let currentDBProducts = [];
@@ -475,32 +1374,76 @@
     return JSON.stringify(baseObj);
   }
 
-  // --- TABS CONTROLLER ---
+  const TAB_TITLES = {
+    overview: 'Dashboard',
+    orders: 'Orders Ledger',
+    products: 'Products & Sizes',
+    b2storage: 'Backblaze B2 Storage',
+    supabase: 'Supabase Cloud',
+    restock: 'Restock Alerts'
+  };
+
   function switchAdminTab(tabKey) {
     document.querySelectorAll('.admin-tab-pane').forEach(el => el.style.display = 'none');
-    document.querySelectorAll('[id^="tabBtn_"]').forEach(btn => {
-      btn.classList.remove('active');
-      btn.style.background = '#FAF6ED';
-      btn.style.color = 'var(--ink)';
-    });
+    document.querySelectorAll('[id^="tabBtn_"]').forEach(btn => btn.classList.remove('active'));
 
     const targetPane = document.getElementById('tabContent_' + tabKey);
     const targetBtn = document.getElementById('tabBtn_' + tabKey);
     if (targetPane) targetPane.style.display = 'block';
-    if (targetBtn) {
-      targetBtn.classList.add('active');
-      targetBtn.style.background = 'var(--ink)';
-      targetBtn.style.color = 'var(--paper)';
-    }
+    if (targetBtn) targetBtn.classList.add('active');
+
+    const titleEl = document.getElementById('headerSectionTitle');
+    if (titleEl) titleEl.textContent = TAB_TITLES[tabKey] || 'Dashboard';
+
+    toggleAdminSidebar(false);
 
     if (tabKey === 'restock') renderRestockLeads();
     if (tabKey === 'b2storage') loadB2Files();
+    if (tabKey === 'overview') updateDashboardStats();
+  }
+
+  function updateDashboardStats() {
+    const rev = currentDBOrders.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+    const pendingCount = currentDBOrders.filter(o => (o.status || '').toLowerCase().includes('pending')).length;
+
+    const revEl = document.getElementById('statTotalRevenue');
+    const ordEl = document.getElementById('statTotalOrders');
+    const pendEl = document.getElementById('statPendingOrders');
+    const prodEl = document.getElementById('statTotalProducts');
+    const navOrd = document.getElementById('navOrdersBadge');
+    const navProd = document.getElementById('navProductsBadge');
+
+    if (revEl) revEl.textContent = '৳' + rev.toLocaleString();
+    if (ordEl) ordEl.textContent = currentDBOrders.length;
+    if (pendEl) pendEl.textContent = `${pendingCount} pending fulfillment`;
+    if (prodEl) prodEl.textContent = currentDBProducts.length;
+    if (navOrd) navOrd.textContent = currentDBOrders.length;
+    if (navProd) navProd.textContent = currentDBProducts.length;
+
+    const recentEl = document.getElementById('overviewRecentOrders');
+    if (recentEl) {
+      const top5 = currentDBOrders.slice(0, 5);
+      if (top5.length === 0) {
+        recentEl.innerHTML = `<p style="font-size:13px; color:var(--muted-foreground);">No customer orders recorded yet.</p>`;
+      } else {
+        recentEl.innerHTML = top5.map(o => `
+          <div onclick="openAdminOrderDetail('${o.id}')" style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer; gap:12px;">
+            <div>
+              <div style="font-weight:600; font-size:13.5px;">${o.customer_name}</div>
+              <div style="font-size:12px; color:var(--muted-foreground); font-family:var(--font-mono);">${o.order_code} · ${o.customer_phone}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:600; font-family:var(--font-mono); font-size:13.5px;">৳${Number(o.total_amount).toLocaleString()}</div>
+              <span class="ui-badge ${(o.status || '').includes('paid') ? 'ui-badge-success' : 'ui-badge-warning'}">${o.status}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
   }
 
   async function loadCloudData() {
     renderNewProductSizes();
-    
-    // Load persisted Backblaze B2 Application Key
     const savedAppKey = localStorage.getItem('pleated_b2_app_key');
     const b2AppKeyInput = document.getElementById('b2AppKey');
     if (b2AppKeyInput && savedAppKey) {
@@ -511,6 +1454,7 @@
     await fetchDBProducts();
     await fetchDBOrders();
     loadB2Files();
+    updateDashboardStats();
   }
 
   // --- 1. CATEGORIES ---
@@ -521,13 +1465,17 @@
     const storedCats = JSON.parse(localStorage.getItem('pleated_categories') || 'null');
     const fallbackCats = storedCats || ["Knitwear", "Outerwear", "Trousers", "Shirts"];
 
-    container.innerHTML = `<span style="background:#F0EAD6; border:1px solid var(--ink); padding:4px 10px; font-size:12px; margin:4px;">All</span>` + 
-      fallbackCats.map(c => `
-        <span style="background:#F0EAD6; border:1px solid var(--ink); padding:4px 10px; font-size:12px; display:inline-flex; align-items:center; gap:6px; margin:4px;">
-          ${c} <button onclick="deleteDBCategory('${c}')" style="background:none; border:none; cursor:pointer; color:var(--rust); font-weight:bold;">✕</button>
-        </span>
-      `).join('');
-    select.innerHTML = fallbackCats.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (container) {
+      container.innerHTML = `<span class="ui-badge ui-badge-default" style="padding:5px 10px;">All</span>` +
+        fallbackCats.map(c => `
+          <span class="ui-badge ui-badge-default" style="padding:5px 10px; gap:6px;">
+            ${c} <button onclick="deleteDBCategory('${c}')" style="background:none; border:none; cursor:pointer; color:var(--destructive); font-weight:700; padding:0;">✕</button>
+          </span>
+        `).join('');
+    }
+    if (select) {
+      select.innerHTML = fallbackCats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
   }
 
   async function addDBCategory() {
@@ -543,7 +1491,7 @@
   }
 
   async function deleteDBCategory(name) {
-    if(!confirm(`Delete category ${name}?`)) return;
+    if (!confirm(`Delete category ${name}?`)) return;
     let storedCats = JSON.parse(localStorage.getItem('pleated_categories') || '["Knitwear", "Outerwear", "Trousers", "Shirts"]');
     storedCats = storedCats.filter(c => c !== name);
     localStorage.setItem('pleated_categories', JSON.stringify(storedCats));
@@ -559,23 +1507,14 @@
       const isUnavailable = newProductUnavailableSizes.includes(sz);
       if (isUnavailable) {
         return `
-          <button type="button" 
-            onclick="toggleNewProductSize('${sz}')" 
-            title="Currently crossed out — Click to mark size ${sz} as available"
-            style="background:#ffebee; border:1.5px solid #d32f2f; color:#c62828; padding:5px 12px; font-family:var(--mono); font-size:12px; font-weight:700; border-radius:2px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 1px 3px rgba(211,47,47,0.15);">
-            <span style="font-weight:900; color:#d32f2f; font-size:12px;">✕</span>
-            <span style="text-decoration:line-through;">${sz}</span>
-            <span style="font-size:9px; background:#d32f2f; color:#fff; padding:1px 4px; border-radius:2px; font-weight:700;">OUT</span>
+          <button type="button" onclick="toggleNewProductSize('${sz}')" class="ui-btn ui-btn-sm" style="background:rgba(220,38,38,0.12); color:#dc2626; border:1px solid rgba(220,38,38,0.3);">
+            <span>✕</span><span style="text-decoration:line-through;">${sz}</span><span>OUT</span>
           </button>
         `;
       } else {
         return `
-          <button type="button" 
-            onclick="toggleNewProductSize('${sz}')" 
-            title="Available — Click to cross out / mark size ${sz} as unavailable"
-            style="background:#fff; border:1.5px solid var(--ink); color:var(--ink); padding:5px 12px; font-family:var(--mono); font-size:12px; font-weight:700; border-radius:2px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s ease;">
-            <span>${sz}</span>
-            <span style="color:#2e7d32; font-size:11px; font-weight:bold;">✓ Available</span>
+          <button type="button" onclick="toggleNewProductSize('${sz}')" class="ui-btn ui-btn-outline ui-btn-sm">
+            <span>${sz}</span><span style="color:#16a34a;">✓</span>
           </button>
         `;
       }
@@ -592,7 +1531,7 @@
     renderNewProductSizes();
   }
 
-    async function fetchDBProducts() {
+  async function fetchDBProducts() {
     let deletedIds = [];
     try {
       deletedIds = JSON.parse(localStorage.getItem('pleated_deleted_product_ids') || '[]');
@@ -612,7 +1551,6 @@
 
     let loaded = false;
 
-    // 1. Primary: Load from Supabase Storage CDN (Instant, Always-Current Cloud Master)
     try {
       const sbRes = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/products.json?t=' + Date.now());
       if (sbRes.ok) {
@@ -628,7 +1566,6 @@
       }
     } catch(e) {}
 
-    // 2. Secondary: Load from Backblaze B2 / API Route
     if (!loaded) {
       try {
         const appKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
@@ -647,7 +1584,6 @@
       } catch(e) {}
     }
 
-    // 3. Fallback: Resilient Local Vault / IndexedDB
     if (!loaded) {
       let localProds = null;
       if (window.PleatedVault) {
@@ -675,6 +1611,7 @@
     }
 
     renderDBProductsList();
+    updateDashboardStats();
   }
 
   function renderDBProductsList() {
@@ -682,7 +1619,7 @@
     if (!list) return;
 
     if (!currentDBProducts || currentDBProducts.length === 0) {
-      list.innerHTML = '<span style="font-size:12px; color:gray;">No pieces recorded in archive.</span>';
+      list.innerHTML = '<p style="font-size:13px; color:var(--muted-foreground);">No pieces recorded in archive.</p>';
       return;
     }
 
@@ -690,10 +1627,10 @@
       const imgs = typeof window.parseProductImages === 'function' ? window.parseProductImages(p) : (p.images || [p.img || 'archive-snapshot.svg']);
       const firstImg = imgs.length > 0 ? imgs[0] : '';
       const totalImages = imgs.length;
-      
-      const imgThumbnail = firstImg 
-        ? `<img src="${firstImg}" style="width:48px; height:48px; object-fit:cover; border:1.5px solid var(--ink);" onerror="this.onerror=null; this.src='archive-snapshot.svg';">`
-        : `<div style="width:48px; height:48px; border:1.5px solid var(--ink); display:flex; align-items:center; justify-content:center; font-size:8px; background:#e0d8c3; font-weight:700;">PLEATED</div>`;
+
+      const imgThumbnail = firstImg
+        ? `<img src="${firstImg}" style="width:52px; height:52px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" onerror="this.onerror=null; this.src='archive-snapshot.svg';">`
+        : `<div style="width:52px; height:52px; border-radius:6px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; background:var(--muted); font-weight:600;">N/A</div>`;
 
       const unavail = getUnavailableSizes(p);
       const isAllOut = STANDARD_SIZES.every(sz => unavail.includes(sz));
@@ -702,62 +1639,48 @@
         const isUnavailable = unavail.includes(sz);
         if (isUnavailable) {
           return `
-            <button type="button" 
-              onclick="toggleDBProductSize('${p.id}', '${sz}')" 
-              title="Currently unavailable (Crossed out) — Click to mark size ${sz} as AVAILABLE"
-              style="background:#ffebee; border:1.5px solid #d32f2f; color:#c62828; padding:3px 8px; font-family:var(--mono); font-size:11px; font-weight:700; border-radius:2px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; box-shadow:0 1px 3px rgba(211,47,47,0.15); transition:all 0.15s ease;">
-              <span style="font-weight:900; font-size:11px; color:#d32f2f;">✕</span>
-              <span style="text-decoration:line-through; font-weight:bold;">${sz}</span>
-              <span style="font-size:8.5px; background:#d32f2f; color:#fff; padding:1px 3px; border-radius:2px; font-weight:700;">OUT</span>
+            <button type="button" onclick="toggleDBProductSize('${p.id}', '${sz}')" class="ui-btn ui-btn-sm" style="background:rgba(220,38,38,0.12); color:#dc2626; border:1px solid rgba(220,38,38,0.3); font-family:var(--font-mono);">
+              <span>✕</span><span style="text-decoration:line-through;">${sz}</span><span>OUT</span>
             </button>
           `;
         } else {
           return `
-            <button type="button" 
-              onclick="toggleDBProductSize('${p.id}', '${sz}')" 
-              title="Available — Click to cross out (mark size ${sz} as UNAVAILABLE)"
-              style="background:#fff; border:1.5px solid var(--ink); color:var(--ink); padding:3px 8px; font-family:var(--mono); font-size:11px; font-weight:700; border-radius:2px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; transition:all 0.15s ease;">
-              <span>${sz}</span>
-              <span style="color:#2e7d32; font-size:10px; font-weight:bold;">✓</span>
+            <button type="button" onclick="toggleDBProductSize('${p.id}', '${sz}')" class="ui-btn ui-btn-outline ui-btn-sm" style="font-family:var(--font-mono);">
+              <span>${sz}</span><span style="color:#16a34a;">✓</span>
             </button>
           `;
         }
       }).join('');
 
       return `
-      <div style="border:1.5px solid var(--ink); padding:14px; background:#FAF6ED; font-size:12px; margin-bottom:10px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
-          <div style="display:flex; align-items:center; gap:12px;">
-            ${imgThumbnail}
-            <div>
-              <div style="font-size:14px; font-weight:bold; color:var(--ink);">
-                ${p.name} <span style="font-weight:normal; font-size:12px; color:var(--ink-soft);">(${p.code || 'N/A'})</span>
-              </div>
-              <div style="margin-top:2px; color:var(--ink-soft); font-size:11px;">
-                <span style="color:var(--rust); font-weight:700;">৳${Number(p.price || 0).toLocaleString()}</span>
-                — Category: <strong>${p.category || 'Uncategorized'}</strong> 
-                <span style="opacity:0.7;">(${totalImages} image assets)</span>
+        <div style="border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:14px;">
+              ${imgThumbnail}
+              <div>
+                <div style="font-size:14.5px; font-weight:600;">
+                  ${p.name} <span style="font-weight:400; font-size:12px; color:var(--muted-foreground); font-family:var(--font-mono);">(${p.code || 'N/A'})</span>
+                </div>
+                <div style="margin-top:3px; font-size:12.5px; color:var(--muted-foreground);">
+                  <strong style="color:var(--foreground); font-family:var(--font-mono);">৳${Number(p.price || 0).toLocaleString()}</strong>
+                  · ${p.category || 'Uncategorized'} · ${totalImages} assets
+                </div>
               </div>
             </div>
+            <button onclick="deleteDBProduct('${p.id}')" class="ui-btn ui-btn-outline ui-btn-sm" style="color:var(--destructive);">Delete Piece</button>
           </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <button onclick="deleteDBProduct('${p.id}')" style="color:var(--rust); cursor:pointer; background:none; border:none; text-decoration:underline; font-weight:600; font-size:11.5px;">Delete Piece</button>
-          </div>
-        </div>
 
-        <!-- Size Availability Selector Row with Cross Option -->
-        <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--line); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--ink-soft); letter-spacing:0.04em;">Size Availability (Cross if out):</span>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              ${sizeButtonsHTML}
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:12px; font-weight:500; color:var(--muted-foreground);">Sizes:</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">${sizeButtonsHTML}</div>
+              ${isAllOut ? '<span class="ui-badge ui-badge-danger">ALL SIZES OUT</span>' : ''}
             </div>
-            ${isAllOut ? '<span style="font-size:10px; font-weight:700; color:#d32f2f; background:#ffebee; padding:2px 6px; border-radius:2px; border:1px solid #d32f2f;">ALL SIZES OUT</span>' : ''}
+            <span id="sizeStatus_${p.id}" style="font-size:12px; color:var(--muted-foreground);"></span>
           </div>
-          <span id="sizeStatus_${p.id}" style="font-size:10.5px; color:var(--rust); font-weight:600; min-height:16px;"></span>
         </div>
-      </div>
-    `}).join('');
+      `;
+    }).join('');
   }
 
   async function toggleDBProductSize(productId, size) {
@@ -770,7 +1693,7 @@
     let unavail = [...getUnavailableSizes(p)];
     const idx = unavail.indexOf(size);
     const isCurrentlyOut = (idx !== -1);
-    
+
     if (isCurrentlyOut) {
       unavail.splice(idx, 1);
     } else {
@@ -778,16 +1701,29 @@
     }
 
     const newDetailsStr = serializeDetails(p.details, unavail);
-
     p.details = newDetailsStr;
     p.unavailable_sizes = unavail;
+
     if (window.PleatedVault) {
       window.PleatedVault.set('pleated_local_products', currentDBProducts);
     } else {
       try { localStorage.setItem('pleated_local_products', JSON.stringify(currentDBProducts)); } catch(e) {}
     }
 
-    // Sync updated sizes to Backblaze B2 backend
+    const sbSecret = getAdminSecret();
+    try {
+      fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/products.json', {
+        method: 'POST',
+        headers: {
+          'apikey': sbSecret,
+          'Authorization': 'Bearer ' + sbSecret,
+          'Content-Type': 'application/json',
+          'x-upsert': 'true'
+        },
+        body: JSON.stringify(currentDBProducts)
+      }).catch(() => {});
+    } catch(e) {}
+
     const b2AppKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
     fetch('/api/b2-storage?action=save-products', {
       method: 'POST',
@@ -799,7 +1735,7 @@
 
     const newStatusEl = document.getElementById(`sizeStatus_${productId}`);
     if (newStatusEl) {
-      newStatusEl.textContent = isCurrentlyOut ? `Size ${size} restored (✓ Available)` : `Size ${size} crossed out (✕ Unavailable)`;
+      newStatusEl.textContent = isCurrentlyOut ? `Size ${size} restored` : `Size ${size} marked OUT`;
       setTimeout(() => {
         const el = document.getElementById(`sizeStatus_${productId}`);
         if (el) el.textContent = '';
@@ -807,7 +1743,7 @@
     }
   }
 
-    async function addDBProduct() {
+  async function addDBProduct() {
     const name = document.getElementById('addName').value.trim();
     const code = document.getElementById('addCode').value.trim();
     const price = Number(document.getElementById('addPrice').value);
@@ -821,7 +1757,7 @@
       document.getElementById('addImg4'),
       document.getElementById('addImg5')
     ];
-    
+
     const selectedFiles = [];
     fileInputs.forEach((input, index) => {
       if (input.files && input.files[0]) {
@@ -842,12 +1778,10 @@
       const sbSecret = getAdminSecret();
 
       for (const item of selectedFiles) {
-        // 1. Optimize image in canvas to max 1200x1200px (~90KB)
         const base64Data = await readFileAsBase64(item.file);
         const safeFileName = Date.now() + '_' + item.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         let finalUrl = null;
 
-        // 2. Direct upload to Supabase Storage CDN (Public Bucket: pleated-assets)
         try {
           const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
           const byteChars = atob(cleanBase64);
@@ -872,7 +1806,6 @@
           }
         } catch(e) {}
 
-        // 3. Fallback to API route upload (B2 / serverless)
         if (!finalUrl) {
           try {
             const b2AppKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
@@ -917,7 +1850,6 @@
 
       currentDBProducts.unshift(newProductItem);
 
-      // Save to local vault
       if (window.PleatedVault) {
         await window.PleatedVault.set('pleated_local_products', currentDBProducts);
         await window.PleatedVault.set('pleated_cached_products', currentDBProducts);
@@ -928,7 +1860,6 @@
         } catch(e) {}
       }
 
-      // Sync updated catalog to Supabase Storage CDN (Instant Persistence)
       try {
         await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/products.json', {
           method: 'POST',
@@ -942,7 +1873,6 @@
         });
       } catch(e) {}
 
-      // Sync to Supabase PostgREST table
       try {
         if (window.pleatedSupabase) {
           window.pleatedSupabase.from('products').upsert([{
@@ -958,7 +1888,6 @@
         }
       } catch(e) {}
 
-      // Sync updated catalog to Backblaze B2 / API route
       const b2AppKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
       fetch('/api/b2-storage?action=save-products', {
         method: 'POST',
@@ -966,7 +1895,6 @@
         body: JSON.stringify({ products: currentDBProducts, appKey: b2AppKey })
       }).catch(() => {});
 
-      // Reset Form
       document.getElementById('addName').value = '';
       document.getElementById('addCode').value = '';
       document.getElementById('addPrice').value = '';
@@ -974,9 +1902,10 @@
       document.getElementById('addDesc').value = '';
       newProductUnavailableSizes = [];
       renderNewProductSizes();
-      
+
       alert("Product published successfully with photos live on Supabase CDN!");
       renderDBProductsList();
+      updateDashboardStats();
     } catch (err) {
       alert("Publish Notice: " + err.message);
     } finally {
@@ -996,17 +1925,15 @@
     });
   }
 
-    async function deleteDBProduct(id) {
+  async function deleteDBProduct(id) {
     if (!id) return;
     if (!confirm("Permanently delete this piece from shop and cloud database?")) return;
-    
-    // Find target product to grab id, code, and name
+
     const target = currentDBProducts.find(p => p && (p.id === id || p.code === id || String(p.id) === String(id)));
     const targetId = target ? target.id : id;
     const targetCode = target ? target.code : null;
     const targetName = target ? target.name : null;
 
-    // Filter from in-memory list
     currentDBProducts = currentDBProducts.filter(p => {
       if (!p) return false;
       if (p.id === targetId || String(p.id) === String(targetId)) return false;
@@ -1015,7 +1942,6 @@
       return true;
     });
 
-    // Record in permanent tombstone set
     let deletedIds = [];
     try {
       deletedIds = JSON.parse(localStorage.getItem('pleated_deleted_product_ids') || '[]');
@@ -1023,7 +1949,7 @@
     if (targetId && !deletedIds.includes(targetId)) deletedIds.push(targetId);
     if (targetCode && !deletedIds.includes(targetCode)) deletedIds.push(targetCode);
     if (targetName && !deletedIds.includes(targetName)) deletedIds.push(targetName);
-    
+
     localStorage.setItem('pleated_deleted_product_ids', JSON.stringify(deletedIds));
     if (window.PleatedVault) {
       await window.PleatedVault.set('pleated_deleted_product_ids', deletedIds);
@@ -1037,10 +1963,10 @@
     }
 
     renderDBProductsList();
+    updateDashboardStats();
 
     const sbSecret = getAdminSecret();
 
-    // 1. Permanently update Supabase Storage CDN (so all live users immediately see it deleted)
     try {
       await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/products.json', {
         method: 'POST',
@@ -1054,29 +1980,21 @@
       });
     } catch(e) {}
 
-    // 2. Delete from Supabase PostgREST table
     try {
       if (targetId) {
         fetch('https://occlbnyyhnrslteklqgm.supabase.co/rest/v1/products?id=eq.' + encodeURIComponent(targetId), {
           method: 'DELETE',
-          headers: {
-            'apikey': sbSecret,
-            'Authorization': 'Bearer ' + sbSecret
-          }
+          headers: { 'apikey': sbSecret, 'Authorization': 'Bearer ' + sbSecret }
         }).catch(() => {});
       }
       if (targetCode) {
         fetch('https://occlbnyyhnrslteklqgm.supabase.co/rest/v1/products?code=eq.' + encodeURIComponent(targetCode), {
           method: 'DELETE',
-          headers: {
-            'apikey': sbSecret,
-            'Authorization': 'Bearer ' + sbSecret
-          }
+          headers: { 'apikey': sbSecret, 'Authorization': 'Bearer ' + sbSecret }
         }).catch(() => {});
       }
     } catch(e) {}
 
-    // 3. Persist to API route / Backblaze B2
     const b2AppKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
     try {
       fetch('/api/b2-storage?action=save-products', {
@@ -1089,7 +2007,7 @@
     alert("Piece permanently deleted from live shop and cloud database.");
   }
 
-  // --- 3. ORDERS ENGINE (LIVE SUPABASE CLOUD & DETAILED LEDGER) ---
+  // --- 3. ORDERS ENGINE ---
   function normalizeOrder(o) {
     if (!o) return null;
     let ship = o.shipping_address;
@@ -1111,7 +2029,7 @@
     const custEmail = o.customer_email || ship.email || 'N/A';
     const custAddress = ship.address || o.delivery_address || 'N/A';
     const payMethod = (ship.payment_method || (String(o.status || '').includes('cod') ? 'cod' : 'zinipay')).toUpperCase();
-    const deliveryFee = Number(ship.delivery_charge || o.shipping_fee || (payMethod === 'COD' ? 80 : 80));
+    const deliveryFee = Number(ship.delivery_charge || o.shipping_fee || 80);
 
     return {
       ...o,
@@ -1135,7 +2053,6 @@
     let loaded = false;
     const sbSecret = getAdminSecret();
 
-    // 1. Primary: Fetch directly from live Supabase PostgREST table
     try {
       const res = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/rest/v1/orders?select=*&order=created_at.desc', {
         headers: {
@@ -1158,7 +2075,6 @@
       console.warn("Supabase fetchDBOrders notice:", err.message);
     }
 
-    // 2. Secondary: Fallback to B2 / API route
     if (!loaded) {
       try {
         const appKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
@@ -1176,7 +2092,6 @@
       } catch(err) {}
     }
 
-    // 3. Fallback: Local Vault / localStorage
     if (!loaded) {
       let localOrders = null;
       if (window.PleatedVault) {
@@ -1189,6 +2104,7 @@
     }
 
     renderOrdersDataTable();
+    updateDashboardStats();
   }
 
   function setOrderFilter(filter) {
@@ -1217,178 +2133,154 @@
     });
 
     if (filtered.length === 0) {
-      container.innerHTML = `<p style="color:var(--ink-soft); font-size:13px; padding:32px; text-align:center;">No matching customer orders recorded in ledger.</p>`;
+      container.innerHTML = `<p style="color:var(--muted-foreground); font-size:13px; padding:24px; text-align:center;">No matching customer orders recorded in ledger.</p>`;
       return;
     }
 
     container.innerHTML = `
-      <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left; background:#fff; border:1.5px solid var(--ink);">
-        <thead>
-          <tr style="background:#F0EAD6; border-bottom:2px solid var(--ink);">
-            <th style="padding:12px; font-family:var(--stamp); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;">Invoice & Date</th>
-            <th style="padding:12px; font-family:var(--stamp); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;">Customer Details</th>
-            <th style="padding:12px; font-family:var(--stamp); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;">Garment Slip (Sizes)</th>
-            <th style="padding:12px; font-family:var(--stamp); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;">Total & Method</th>
-            <th style="padding:12px; font-family:var(--stamp); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;">Status</th>
-            <th style="padding:12px; text-align:right; font-family:var(--stamp); font-size:11px; letter-spacing:0.06em; text-transform:uppercase;">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${filtered.map(o => {
-            const items = o.items || [];
-            const itemsSummary = items.map(i => `
-              <div style="margin-bottom:3px; font-size:11px;">
-                • <strong>${i.name}</strong> (${i.code || 'N/A'}) ×${i.qty || 1} 
-                <span style="background:var(--rust); color:#fff; padding:1px 5px; font-size:9.5px; border-radius:2px; font-weight:700;">Size: ${i.size || 'M'}</span>
-              </div>
-            `).join('') || '<span style="color:gray;">Standard Order</span>';
-
-            const statusColor = (o.status || '').toLowerCase().includes('paid') 
-              ? '#2e7d32' 
-              : ((o.status || '').toLowerCase().includes('shipped') ? '#1565c0' : '#b71c1c');
-
-            return `
-            <tr style="border-bottom:1px dashed var(--line); vertical-align:top;" hover-row>
-              <td style="padding:12px;">
-                <button onclick="openAdminOrderDetail('${o.id}')" style="background:none; border:none; padding:0; font-family:var(--mono); font-weight:700; font-size:13px; color:var(--rust); cursor:pointer; text-decoration:underline;">
-                  ${o.order_code}
-                </button>
-                <div style="font-size:10px; color:var(--ink-soft); margin-top:3px;">${new Date(o.created_at).toLocaleDateString()}</div>
-                <div style="font-size:9.5px; color:var(--ink-soft);">${new Date(o.created_at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
-              </td>
-              <td style="padding:12px;">
-                <strong style="font-size:13px;">${o.customer_name}</strong><br>
-                <a href="tel:${o.customer_phone}" style="color:var(--ink); text-decoration:none; font-weight:600; font-size:11px;">📞 ${o.customer_phone}</a><br>
-                <span style="font-size:10.5px; color:var(--ink-soft); display:block; max-width:220px; line-height:1.3; margin-top:2px;">${o.delivery_address}</span>
-              </td>
-              <td style="padding:12px; max-width:260px;">
-                ${itemsSummary}
-              </td>
-              <td style="padding:12px;">
-                <div style="font-weight:bold; color:var(--rust); font-size:14px;">৳${Number(o.total_amount).toLocaleString()}</div>
-                <span style="font-size:9.5px; background:#FAF6ED; border:1px solid var(--line); padding:2px 5px; border-radius:2px; font-weight:600; display:inline-block; margin-top:4px;">
-                  ${o.payment_method === 'COD' ? '💵 Cash on Delivery' : '💳 ZiniPay Online'}
-                </span>
-              </td>
-              <td style="padding:12px;">
-                <select onchange="updateDBOrderStatus('${o.id}', this.value)" style="padding:5px 8px; font-family:var(--mono); font-size:11px; border:1.5px solid var(--ink); background:#FAF6ED; cursor:pointer; font-weight:bold; border-radius:2px;">
-                  <option value="pending_cod" ${(o.status || '').toLowerCase().includes('pending') ? 'selected' : ''}>⏳ Pending</option>
-                  <option value="paid" ${(o.status || '').toLowerCase() === 'paid' ? 'selected' : ''}>✓ Paid</option>
-                  <option value="shipped" ${(o.status || '').toLowerCase() === 'shipped' ? 'selected' : ''}>🚚 Shipped</option>
-                </select>
-              </td>
-              <td style="padding:12px; text-align:right;">
-                <div style="display:flex; gap:6px; justify-content:flex-end; align-items:center;">
-                  <button onclick="openAdminOrderDetail('${o.id}')" class="btn-stamp" style="padding:5px 9px; font-size:10px; background:#FAF6ED; color:var(--ink);" title="View full customer and order details">View Details 👁</button>
-                  <button onclick="downloadDBInvoice('${o.id}')" class="btn-stamp" style="padding:5px 9px; font-size:10px;" title="Download text invoice">Invoice</button>
-                  <button onclick="deleteDBOrder('${o.id}')" class="btn-stamp" style="padding:5px 8px; font-size:10px; background:var(--ink-soft); border-color:var(--ink-soft); color:var(--paper);" title="Delete order record">✕</button>
-                </div>
-              </td>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Invoice &amp; Date</th>
+              <th>Customer</th>
+              <th>Garment Slip</th>
+              <th>Total &amp; Method</th>
+              <th>Status</th>
+              <th style="text-align:right;">Actions</th>
             </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            ${filtered.map(o => {
+              const items = o.items || [];
+              const itemsSummary = items.map(i => `
+                <div style="margin-bottom:4px; font-size:12px;">
+                  <strong>${i.name}</strong> (${i.code || 'N/A'}) ×${i.qty || 1}
+                  <span class="ui-badge ui-badge-default" style="font-family:var(--font-mono);">${i.size || 'M'}</span>
+                </div>
+              `).join('') || '<span style="color:var(--muted-foreground);">Standard Order</span>';
+
+              return `
+              <tr>
+                <td>
+                  <button onclick="openAdminOrderDetail('${o.id}')" style="background:none; border:none; padding:0; font-family:var(--font-mono); font-weight:600; font-size:13px; color:var(--foreground); cursor:pointer; text-decoration:underline;">
+                    ${o.order_code}
+                  </button>
+                  <div style="font-size:11px; color:var(--muted-foreground); margin-top:3px;">${new Date(o.created_at).toLocaleDateString()}</div>
+                </td>
+                <td>
+                  <div style="font-weight:600;">${o.customer_name}</div>
+                  <a href="tel:${o.customer_phone}" style="color:var(--muted-foreground); text-decoration:none; font-family:var(--font-mono); font-size:12px;">${o.customer_phone}</a>
+                  <div style="font-size:11.5px; color:var(--muted-foreground); max-width:220px; margin-top:2px;">${o.delivery_address}</div>
+                </td>
+                <td>${itemsSummary}</td>
+                <td>
+                  <div style="font-weight:600; font-family:var(--font-mono);">৳${Number(o.total_amount).toLocaleString()}</div>
+                  <div style="font-size:11px; color:var(--muted-foreground); margin-top:2px;">${o.payment_method === 'COD' ? 'Cash on Delivery' : 'ZiniPay Online'}</div>
+                </td>
+                <td>
+                  <select onchange="updateDBOrderStatus('${o.id}', this.value)" class="ui-select" style="width:auto; padding:4px 8px; font-size:12px;">
+                    <option value="pending_cod" ${(o.status || '').toLowerCase().includes('pending') ? 'selected' : ''}>Pending</option>
+                    <option value="paid" ${(o.status || '').toLowerCase() === 'paid' ? 'selected' : ''}>Paid</option>
+                    <option value="shipped" ${(o.status || '').toLowerCase() === 'shipped' ? 'selected' : ''}>Shipped</option>
+                  </select>
+                </td>
+                <td style="text-align:right;">
+                  <div style="display:flex; gap:6px; justify-content:flex-end;">
+                    <button onclick="openAdminOrderDetail('${o.id}')" class="ui-btn ui-btn-outline ui-btn-sm">View</button>
+                    <button onclick="downloadDBInvoice('${o.id}')" class="ui-btn ui-btn-secondary ui-btn-sm">Invoice</button>
+                    <button onclick="deleteDBOrder('${o.id}')" class="ui-btn ui-btn-outline ui-btn-sm" style="color:var(--destructive);">✕</button>
+                  </div>
+                </td>
+              </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
     `;
   }
 
-  // --- ORDER DETAILS MODAL (FULL VISIBILITY) ---
   window.openAdminOrderDetail = function(id) {
     const o = currentDBOrders.find(item => item.id === id || item.order_code === id);
     if (!o) return alert("Order details not found.");
 
     const items = o.items || [];
     const itemsRows = items.map((i, idx) => `
-      <tr style="border-bottom:1px dashed var(--line); font-size:12px;">
-        <td style="padding:8px 0;">${idx + 1}. <strong>${i.name}</strong> (${i.code || 'N/A'})</td>
-        <td style="padding:8px; text-align:center;">
-          <span style="background:var(--rust); color:#fff; padding:2px 7px; font-size:10.5px; border-radius:2px; font-weight:bold;">${i.size || 'M'}</span>
-        </td>
-        <td style="padding:8px; text-align:center;">${i.qty || 1}</td>
-        <td style="padding:8px; text-align:right;">৳${Number(i.price || 0).toLocaleString()}</td>
-        <td style="padding:8px 0; text-align:right; font-weight:bold;">৳${(Number(i.price || 0) * (i.qty || 1)).toLocaleString()}</td>
+      <tr>
+        <td>${idx + 1}. <strong>${i.name}</strong> <span style="color:var(--muted-foreground);">(${i.code || 'N/A'})</span></td>
+        <td style="text-align:center;"><span class="ui-badge ui-badge-default">${i.size || 'M'}</span></td>
+        <td style="text-align:center;">${i.qty || 1}</td>
+        <td style="text-align:right; font-family:var(--font-mono);">৳${Number(i.price || 0).toLocaleString()}</td>
+        <td style="text-align:right; font-family:var(--font-mono); font-weight:600;">৳${(Number(i.price || 0) * (i.qty || 1)).toLocaleString()}</td>
       </tr>
-    `).join('') || '<tr><td colspan="5" style="padding:10px; text-align:center; color:gray;">Standard Garment Slip</td></tr>';
+    `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--muted-foreground);">Standard Garment Slip</td></tr>';
 
     const modalContent = `
-      <div style="border-bottom:2px solid var(--ink); padding-bottom:14px; margin-bottom:18px;">
-        <div style="font-family:var(--stamp); font-size:11px; text-transform:uppercase; color:var(--rust); letter-spacing:0.12em;">★ Customer Order Dossier</div>
-        <h2 style="font-family:var(--display); font-size:26px; margin:4px 0 6px; color:var(--ink);">Invoice: ${o.order_code}</h2>
-        <div style="font-size:11px; color:var(--ink-soft);">
-          Placed on: <strong>${new Date(o.created_at).toLocaleString()}</strong> &nbsp;|&nbsp; Payment: <strong>${o.payment_method === 'COD' ? 'Cash on Delivery (COD)' : 'ZiniPay Gateway (Online)'}</strong>
+      <div style="border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:18px; padding-right:36px;">
+        <div style="font-size:12px; color:var(--muted-foreground); font-weight:500;">Customer Order Dossier</div>
+        <h2 style="font-family:var(--font-display); font-size:22px; font-weight:700; margin:4px 0;">Invoice: ${o.order_code}</h2>
+        <div style="font-size:12px; color:var(--muted-foreground);">
+          ${new Date(o.created_at).toLocaleString()} · ${o.payment_method === 'COD' ? 'Cash on Delivery (COD)' : 'ZiniPay Gateway'}
         </div>
       </div>
 
-      <!-- Customer Contact Details Grid -->
-      <div style="background:#fff; border:1.5px solid var(--ink); padding:16px; margin-bottom:18px; border-radius:2px;">
-        <h4 style="margin:0 0 10px; font-family:var(--stamp); font-size:11.5px; text-transform:uppercase; color:var(--ink); letter-spacing:0.06em;">Customer Contact & Delivery Information</h4>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; font-size:12.5px;">
+      <div style="border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:16px;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
           <div>
-            <div style="font-size:10px; text-transform:uppercase; color:var(--ink-soft);">Customer Name</div>
-            <div style="font-weight:bold; font-size:14px; margin-top:2px;">${o.customer_name}</div>
+            <div style="font-size:11px; color:var(--muted-foreground);">Customer Name</div>
+            <div style="font-weight:600; font-size:14px; margin-top:2px;">${o.customer_name}</div>
           </div>
           <div>
-            <div style="font-size:10px; text-transform:uppercase; color:var(--ink-soft);">Direct Phone Number</div>
-            <div style="margin-top:2px;">
-              <a href="tel:${o.customer_phone}" style="font-weight:bold; font-size:14px; color:var(--rust); text-decoration:none;">${o.customer_phone}</a>
-              <button onclick="navigator.clipboard.writeText('${o.customer_phone}'); alert('Phone copied!');" style="margin-left:6px; font-size:9.5px; padding:2px 6px; border:1px solid var(--ink); background:#FAF6ED; cursor:pointer;">Copy</button>
+            <div style="font-size:11px; color:var(--muted-foreground);">Phone Number</div>
+            <div style="margin-top:2px; display:flex; align-items:center; gap:8px;">
+              <a href="tel:${o.customer_phone}" style="font-weight:600; font-family:var(--font-mono); font-size:13.5px; color:var(--foreground); text-decoration:none;">${o.customer_phone}</a>
+              <button onclick="navigator.clipboard.writeText('${o.customer_phone}'); alert('Phone copied!');" class="ui-btn ui-btn-outline ui-btn-sm" style="height:24px; padding:0 8px;">Copy</button>
             </div>
           </div>
           <div>
-            <div style="font-size:10px; text-transform:uppercase; color:var(--ink-soft);">Email Address</div>
-            <div style="margin-top:2px;">
-              <a href="mailto:${o.customer_email}" style="color:var(--ink); text-decoration:none;">${o.customer_email}</a>
-            </div>
+            <div style="font-size:11px; color:var(--muted-foreground);">Email</div>
+            <div style="font-size:13px; margin-top:2px; word-break:break-all;">${o.customer_email}</div>
           </div>
         </div>
-
-        <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--line); font-size:12.5px;">
-          <div style="font-size:10px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:2px;">Full Street Delivery Address</div>
-          <div style="background:#FAF6ED; padding:10px; border:1px solid var(--line); font-weight:600; line-height:1.4; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+          <div style="font-size:11px; color:var(--muted-foreground); margin-bottom:4px;">Delivery Address</div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; background:var(--muted); padding:10px 12px; border-radius:6px; font-size:13px;">
             <span>${o.delivery_address}</span>
-            <button onclick="navigator.clipboard.writeText('${o.delivery_address.replace(/'/g, "\\'")}'); alert('Address copied!');" style="font-size:10px; padding:3px 8px; border:1px solid var(--ink); background:#fff; cursor:pointer; flex-shrink:0;">Copy Address</button>
+            <button onclick="navigator.clipboard.writeText('${o.delivery_address.replace(/'/g, "\\'")}'); alert('Address copied!');" class="ui-btn ui-btn-outline ui-btn-sm" style="height:26px;">Copy</button>
           </div>
         </div>
       </div>
 
-      <!-- Garment Slip Table -->
-      <div style="background:#fff; border:1.5px solid var(--ink); padding:16px; margin-bottom:18px; border-radius:2px;">
-        <h4 style="margin:0 0 10px; font-family:var(--stamp); font-size:11.5px; text-transform:uppercase; color:var(--ink); letter-spacing:0.06em;">Garment Slip & Selected Sizes</h4>
-        <table style="width:100%; border-collapse:collapse;">
+      <div class="ui-table-wrap" style="margin-bottom:16px;">
+        <table class="ui-table">
           <thead>
-            <tr style="border-bottom:1.5px solid var(--ink); font-size:10px; text-transform:uppercase; color:var(--ink-soft); text-align:left;">
-              <th style="padding-bottom:6px;">Item Description</th>
-              <th style="padding-bottom:6px; text-align:center;">Tailored Size</th>
-              <th style="padding-bottom:6px; text-align:center;">Qty</th>
-              <th style="padding-bottom:6px; text-align:right;">Unit Price</th>
-              <th style="padding-bottom:6px; text-align:right;">Line Total</th>
+            <tr>
+              <th>Item</th>
+              <th style="text-align:center;">Size</th>
+              <th style="text-align:center;">Qty</th>
+              <th style="text-align:right;">Price</th>
+              <th style="text-align:right;">Subtotal</th>
             </tr>
           </thead>
-          <tbody>
-            ${itemsRows}
-          </tbody>
+          <tbody>${itemsRows}</tbody>
         </table>
-
-        <!-- Pricing Summary -->
-        <div style="margin-top:14px; padding-top:10px; border-top:1.5px solid var(--ink); display:flex; flex-direction:column; gap:4px; align-items:flex-end; font-size:12px;">
-          <div>Delivery Fee: <strong>৳${o.delivery_charge}</strong></div>
-          <div style="font-size:16px; font-weight:bold; color:var(--rust); margin-top:2px;">
-            Grand Total: ৳${Number(o.total_amount).toLocaleString()}
-          </div>
-        </div>
       </div>
 
-      <!-- Status Updater & Quick Actions -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:6px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:11px; font-weight:bold; text-transform:uppercase;">Update Status:</span>
-          <button onclick="updateDBOrderStatus('${o.id}', 'pending_cod')" class="btn-stamp" style="padding:6px 10px; font-size:10.5px; background:${(o.status || '').includes('pending') ? 'var(--rust)' : '#FAF6ED'}; color:${(o.status || '').includes('pending') ? '#fff' : 'var(--ink)'};">Pending</button>
-          <button onclick="updateDBOrderStatus('${o.id}', 'paid')" class="btn-stamp" style="padding:6px 10px; font-size:10.5px; background:${(o.status || '').toLowerCase() === 'paid' ? '#2e7d32' : '#FAF6ED'}; color:${(o.status || '').toLowerCase() === 'paid' ? '#fff' : 'var(--ink)'};">Mark Paid ✓</button>
-          <button onclick="updateDBOrderStatus('${o.id}', 'shipped')" class="btn-stamp" style="padding:6px 10px; font-size:10.5px; background:${(o.status || '').toLowerCase() === 'shipped' ? '#1565c0' : '#FAF6ED'}; color:${(o.status || '').toLowerCase() === 'shipped' ? '#fff' : 'var(--ink)'};">Mark Shipped 🚚</button>
+      <div style="display:flex; justify-content:flex-end; flex-direction:column; align-items:flex-end; gap:4px; margin-bottom:18px; font-size:13px;">
+        <div style="color:var(--muted-foreground);">Delivery Fee: <strong style="color:var(--foreground); font-family:var(--font-mono);">৳${o.delivery_charge}</strong></div>
+        <div style="font-size:17px; font-weight:700; font-family:var(--font-mono);">Grand Total: ৳${Number(o.total_amount).toLocaleString()}</div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-top:1px solid var(--border); padding-top:16px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button onclick="updateDBOrderStatus('${o.id}', 'pending_cod')" class="ui-btn ui-btn-sm ${(o.status || '').includes('pending') ? 'ui-btn-primary' : 'ui-btn-outline'}">Pending</button>
+          <button onclick="updateDBOrderStatus('${o.id}', 'paid')" class="ui-btn ui-btn-sm ${(o.status || '').toLowerCase() === 'paid' ? 'ui-btn-primary' : 'ui-btn-outline'}">Mark Paid</button>
+          <button onclick="updateDBOrderStatus('${o.id}', 'shipped')" class="ui-btn ui-btn-sm ${(o.status || '').toLowerCase() === 'shipped' ? 'ui-btn-primary' : 'ui-btn-outline'}">Mark Shipped</button>
         </div>
         <div style="display:flex; gap:8px;">
-          <button onclick="downloadDBInvoice('${o.id}')" class="btn-stamp" style="padding:6px 12px; font-size:11px;">Print / Download Invoice</button>
-          <button onclick="deleteDBOrder('${o.id}')" class="btn-stamp" style="padding:6px 12px; font-size:11px; background:var(--ink-soft); border-color:var(--ink-soft); color:var(--paper);">Delete</button>
+          <button onclick="downloadDBInvoice('${o.id}')" class="ui-btn ui-btn-secondary ui-btn-sm">Download Invoice</button>
+          <button onclick="deleteDBOrder('${o.id}')" class="ui-btn ui-btn-destructive ui-btn-sm">Delete</button>
         </div>
       </div>
     `;
@@ -1436,6 +2328,7 @@
     } catch(e) {}
 
     renderOrdersDataTable();
+    updateDashboardStats();
     const modal = document.getElementById('adminOrderDetailModal');
     if (modal && modal.classList.contains('open')) {
       openAdminOrderDetail(id);
@@ -1454,26 +2347,24 @@
     try {
       await fetch('https://occlbnyyhnrslteklqgm.supabase.co/rest/v1/orders?id=eq.' + encodeURIComponent(id), {
         method: 'DELETE',
-        headers: {
-          'apikey': sbSecret,
-          'Authorization': 'Bearer ' + sbSecret
-        }
+        headers: { 'apikey': sbSecret, 'Authorization': 'Bearer ' + sbSecret }
       });
     } catch(e) {}
 
     closeAdminOrderDetail();
     renderOrdersDataTable();
+    updateDashboardStats();
   }
 
   window.downloadDBInvoice = function(dbId) {
     const order = currentDBOrders.find(o => o.id === dbId || o.order_code === dbId);
     if (!order) return alert('Invoice data error.');
-    
-    const itemsText = (order.items || []).map(i => 
+
+    const itemsText = (order.items || []).map(i =>
       ` - ${i.name} (${i.code || 'N/A'}) [Size: ${i.size || 'M'}] x${i.qty || 1} [৳${(i.price || 0) * (i.qty || 1)}]`
     ).join('\n');
     const shippingCharge = order.delivery_charge || 80;
-    const rawText = 
+    const rawText =
       `========================================\n` +
       `         PLEATED. VINTAGE CO.           \n` +
       `         INDIVIDUAL CUSTOMER INVOICE    \n` +
@@ -1505,27 +2396,31 @@
     URL.revokeObjectURL(url);
   };
 
-  // --- 4. BACKBLAZE B2 & FILE MANAGER 1 ---
+  // --- 4. BACKBLAZE B2 & FILE MANAGER ---
   function selectB2Folder(folderName) {
     currentB2Folder = folderName;
+    document.getElementById('currentB2FolderDisplay').textContent = '/' + folderName;
     document.querySelectorAll('.folder-tree-item').forEach(el => el.classList.remove('active'));
-    document.getElementById('currentB2FolderDisplay').textContent = '/' + (folderName === 'all' ? '' : folderName);
+    event.currentTarget.classList.add('active');
     renderB2FileGrid();
   }
 
   async function testB2Connection() {
     const keyId = document.getElementById('b2KeyId').value.trim();
     const appKey = document.getElementById('b2AppKey').value.trim();
+
     if (!appKey) {
-      alert("Please enter your Backblaze B2 Application Key to test connection.");
+      alert("Please enter your Backblaze B2 Application Key first.");
       return;
     }
+
     localStorage.setItem('pleated_b2_app_key', appKey);
+
     try {
       const res = await fetch(`/api/b2-storage?action=test&keyId=${encodeURIComponent(keyId)}&appKey=${encodeURIComponent(appKey)}`);
       const data = await res.json();
       if (data.connected) {
-        alert("★ Backblaze B2 Connection Successful!\nEndpoint: " + data.endpoint + "\nKey saved and cloud sync active.");
+        alert("Backblaze B2 Connection Successful!\nEndpoint: " + data.endpoint);
         loadB2Files();
         fetchDBProducts();
       } else {
@@ -1538,11 +2433,8 @@
 
   async function loadB2Files() {
     const appKey = document.getElementById('b2AppKey')?.value?.trim() || '';
-    const grid = document.getElementById('b2FileGrid');
-    
-    // Check local B2 cache first
     b2StoredFiles = JSON.parse(localStorage.getItem('pleated_b2_files') || '[]');
-    
+
     if (appKey) {
       try {
         const res = await fetch('/api/b2-storage?action=list', {
@@ -1563,53 +2455,56 @@
 
   function renderB2FileGrid() {
     const grid = document.getElementById('b2FileGrid');
+    const countBadge = document.getElementById('b2TotalCountBadge');
+    if (countBadge) countBadge.textContent = b2StoredFiles.length;
     if (!grid) return;
 
-    document.getElementById('b2TotalCountBadge').textContent = b2StoredFiles.length;
+    const filtered = currentB2Folder === 'all'
+      ? b2StoredFiles
+      : b2StoredFiles.filter(f => f.folder === currentB2Folder);
 
-    if (b2StoredFiles.length === 0) {
+    if (filtered.length === 0) {
       grid.innerHTML = `
-        <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--ink-soft); font-size:12px;">
-          No visual files stored yet in Backblaze B2.<br>
-          <button onclick="document.getElementById('b2UploadInput').click()" class="btn-stamp" style="margin-top:10px; padding:6px 14px; font-size:11px;">+ Upload Image File</button>
+        <div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--muted-foreground); font-size:13px;">
+          No files in folder <strong>/${currentB2Folder}</strong>. Click "+ Upload to B2" to add assets.
         </div>
       `;
       return;
     }
 
-    grid.innerHTML = b2StoredFiles.map(file => {
-      const fileUrl = file.url || file.directUrl || file.s3Url || 'logo.JPEG';
-      return `
-        <div class="file-card">
-          <div class="file-card-preview">
-            <img src="${fileUrl}" alt="${file.fileName}" onerror="this.onerror=null; this.src='logo.JPEG';">
-          </div>
-          <div class="file-card-name" title="${file.fileName}">${file.fileName}</div>
-          <div class="file-card-meta">
-            <span>${file.size ? Math.round(file.size / 1024) + ' KB' : 'B2 Asset'}</span>
-            <span style="color:var(--rust); font-weight:700;">B2</span>
-          </div>
-          <div class="file-card-actions">
-            <button onclick="copyB2Url('${fileUrl}')" class="file-mini-btn" title="Copy URL">Copy</button>
-            <button onclick="deleteB2File('${file.fileId || file.fileName}')" class="file-mini-btn" style="color:var(--rust);" title="Delete">✕</button>
-          </div>
+    grid.innerHTML = filtered.map(f => `
+      <div class="file-card">
+        <div class="file-card-preview">
+          <img src="${f.url || f.dataUrl}" alt="${f.name}" onerror="this.src='archive-snapshot.svg'">
         </div>
-      `;
-    }).join('');
+        <div class="file-card-name" title="${f.name}">${f.name}</div>
+        <div class="file-card-meta">
+          <span>${f.size || 'IMG'}</span>
+          <span>/${f.folder || 'root'}</span>
+        </div>
+        <div class="file-card-actions">
+          <button onclick="copyB2Url('${f.url || f.dataUrl}')" class="file-mini-btn">Copy</button>
+          <button onclick="deleteB2File('${f.id}')" class="file-mini-btn" style="color:var(--destructive);">Del</button>
+        </div>
+      </div>
+    `).join('');
   }
 
   async function handleB2DirectUpload(inputEl) {
-    if (!inputEl.files || !inputEl.files[0]) return;
-    const file = inputEl.files[0];
-    const base64Data = await readFileAsBase64(file);
-    const appKey = document.getElementById('b2AppKey').value.trim();
+    const file = inputEl.files?.[0];
+    if (!file) return;
 
-    const newFile = {
-      fileId: `b2_${Date.now()}`,
-      fileName: file.name,
-      size: file.size,
+    const base64Data = await readFileAsBase64(file);
+    const appKey = document.getElementById('b2AppKey')?.value?.trim() || '';
+    const folder = currentB2Folder === 'all' ? 'product-images' : currentB2Folder;
+
+    const fileObj = {
+      id: 'b2_' + Date.now(),
+      name: file.name,
+      folder: folder,
+      size: Math.round(file.size / 1024) + ' KB',
       url: base64Data,
-      directUrl: `https://s3.us-east-005.backblazeb2.com/pleated-vintage/${file.name}`
+      uploaded_at: new Date().toISOString()
     };
 
     if (appKey) {
@@ -1617,37 +2512,32 @@
         const res = await fetch('/api/b2-storage?action=upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fileName: `${Date.now()}_${file.name}`,
-            fileData: base64Data,
-            mimeType: file.type,
-            appKey
-          })
+          body: JSON.stringify({ fileName: `${folder}/${Date.now()}_${file.name}`, fileData: base64Data, appKey })
         });
-        const json = await res.json();
-        if (json.url) newFile.url = json.url;
+        const data = await res.json();
+        if (data.url) fileObj.url = data.url;
       } catch(e) {}
     }
 
-    b2StoredFiles.unshift(newFile);
+    b2StoredFiles.unshift(fileObj);
     if (window.PleatedVault) {
       await window.PleatedVault.set('pleated_b2_files', b2StoredFiles);
     } else {
       try { localStorage.setItem('pleated_b2_files', JSON.stringify(b2StoredFiles)); } catch(e) {}
     }
-    renderB2FileGrid();
-    alert(`File "${file.name}" uploaded to Backblaze B2 explorer!`);
     inputEl.value = '';
+    renderB2FileGrid();
+    alert("File uploaded to Backblaze B2 Drive: " + file.name);
   }
 
   function copyB2Url(url) {
     navigator.clipboard.writeText(url);
-    alert("Image URL copied to clipboard!");
+    alert("Asset URL copied to clipboard!");
   }
 
   function deleteB2File(id) {
-    if (!confirm("Remove this asset from File Manager?")) return;
-    b2StoredFiles = b2StoredFiles.filter(f => (f.fileId !== id && f.fileName !== id));
+    if (!confirm("Remove this file from B2 Explorer?")) return;
+    b2StoredFiles = b2StoredFiles.filter(f => f.id !== id);
     if (window.PleatedVault) {
       window.PleatedVault.set('pleated_b2_files', b2StoredFiles);
     } else {
@@ -1656,47 +2546,47 @@
     renderB2FileGrid();
   }
 
-  // --- 5. RESTOCK LEADS ("ECOMMERCE 4") ---
+  // --- 5. RESTOCK ALERTS ---
   function renderRestockLeads() {
     const container = document.getElementById('restockLeadsContainer');
     if (!container) return;
-    const leads = JSON.parse(localStorage.getItem('pleated_restock_leads') || '[]');
 
+    const leads = JSON.parse(localStorage.getItem('pleated_restock_leads') || '[]');
     if (leads.length === 0) {
-      container.innerHTML = `<p style="color:var(--ink-soft); font-size:13px; padding:24px; text-align:center;">No restock requests recorded yet.</p>`;
+      container.innerHTML = '<p style="font-size:13px; color:var(--muted-foreground);">No restock alerts submitted yet.</p>';
       return;
     }
 
     container.innerHTML = `
-      <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
-        <thead>
-          <tr style="border-bottom:2px solid var(--ink); background:#F0EAD6;">
-            <th style="padding:10px 14px;">Contact (Email / Phone)</th>
-            <th style="padding:10px 14px;">Requested Piece</th>
-            <th style="padding:10px 14px;">Code</th>
-            <th style="padding:10px 14px;">Date Requested</th>
-            <th style="padding:10px 14px; text-align:right;">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${leads.map((l, idx) => `
-            <tr style="border-bottom:1px dashed var(--line);">
-              <td style="padding:10px 14px; font-weight:700;">${l.contact}</td>
-              <td style="padding:10px 14px;">${l.productName}</td>
-              <td style="padding:10px 14px; font-family:var(--stamp); color:var(--rust);">${l.productCode}</td>
-              <td style="padding:10px 14px; color:var(--ink-soft);">${new Date(l.timestamp || Date.now()).toLocaleDateString()}</td>
-              <td style="padding:10px 14px; text-align:right;">
-                <button onclick="removeRestockLead(${idx})" style="color:var(--rust); background:none; border:none; cursor:pointer; text-decoration:underline;">Remove</button>
-              </td>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer Contact</th>
+              <th>Requested Garment</th>
+              <th style="text-align:right;">Action</th>
             </tr>
-          `).join('')}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            ${leads.map((l, idx) => `
+              <tr>
+                <td>${new Date(l.date).toLocaleDateString()}</td>
+                <td style="font-weight:600; font-family:var(--font-mono);">${l.contact}</td>
+                <td>${l.product_name} (${l.product_code})</td>
+                <td style="text-align:right;">
+                  <button onclick="removeRestockLead(${idx})" class="ui-btn ui-btn-outline ui-btn-sm" style="color:var(--destructive);">Remove</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
     `;
   }
 
   function removeRestockLead(idx) {
-    const leads = JSON.parse(localStorage.getItem('pleated_restock_leads') || '[]');
+    let leads = JSON.parse(localStorage.getItem('pleated_restock_leads') || '[]');
     leads.splice(idx, 1);
     localStorage.setItem('pleated_restock_leads', JSON.stringify(leads));
     renderRestockLeads();
@@ -1708,8 +2598,7 @@
     renderRestockLeads();
   }
 
-
-
+  // --- 6. BACKUPS & EXPORTS ---
   function exportVaultBackup() {
     const backup = {
       exported_at: new Date().toISOString(),
@@ -1732,12 +2621,12 @@
     if (currentDBOrders.length === 0) return alert("No orders to export.");
     const headers = ["Invoice Code", "Date", "Customer Name", "Phone", "Email", "Address", "Total", "Status"];
     const rows = currentDBOrders.map(o => [
-      `"${o.shipping_address?.order_code || o.id}"`,
+      `"${o.order_code || o.id}"`,
       `"${new Date(o.created_at || Date.now()).toLocaleDateString()}"`,
-      `"${o.shipping_address?.name || ''}"`,
-      `"${o.shipping_address?.phone || ''}"`,
+      `"${o.customer_name || ''}"`,
+      `"${o.customer_phone || ''}"`,
       `"${o.customer_email || ''}"`,
-      `"${(o.shipping_address?.address || '').replace(/"/g, '""')}"`,
+      `"${(o.delivery_address || '').replace(/"/g, '""')}"`,
       `"${o.total_amount}"`,
       `"${o.status}"`
     ]);
@@ -1752,7 +2641,11 @@
     document.body.removeChild(a);
   }
 
-  // Explicit window bindings for bulletproof HTML inline event handlers
+  // Window Bindings
+  window.verifyAdminPassword = verifyAdminPassword;
+  window.logoutAdmin = logoutAdmin;
+  window.toggleAdminTheme = toggleAdminTheme;
+  window.toggleAdminSidebar = toggleAdminSidebar;
   window.getCurrentProducts = () => currentDBProducts;
   window.fetchDBProducts = fetchDBProducts;
   window.renderDBProductsList = renderDBProductsList;
@@ -1767,6 +2660,7 @@
   window.selectB2Folder = selectB2Folder;
   window.copyB2Url = copyB2Url;
   window.deleteB2File = deleteB2File;
+  window.testB2Connection = testB2Connection;
   window.setOrderFilter = setOrderFilter;
   window.updateDBOrderStatus = updateDBOrderStatus;
   window.deleteDBOrder = deleteDBOrder;
@@ -1774,8 +2668,13 @@
   window.openAdminOrderDetail = openAdminOrderDetail;
   window.closeAdminOrderDetail = closeAdminOrderDetail;
   window.toggleNewProductSize = toggleNewProductSize;
+  window.removeRestockLead = removeRestockLead;
+  window.clearRestockLeads = clearRestockLeads;
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem('pleated_admin_theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
     if (localStorage.getItem('pleated_admin_auth') === 'true') {
       document.getElementById('adminAuthModal').style.display = 'none';
       document.getElementById('adminMainContent').style.display = 'block';
