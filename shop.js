@@ -209,56 +209,123 @@ window.getUnavailableSizes = function(product) {
   return [];
 };
 
+const cardImageIndexMap = {};
+
+window.toggleBrioniFilterPanel = function() {
+  const panel = document.getElementById('brioniFilterPanel');
+  if (!panel) return;
+  const isOpen = panel.style.display !== 'none';
+  panel.style.display = isOpen ? 'none' : 'block';
+};
+
+window.setShopGridMode = function(mode) {
+  const grid = document.getElementById('shopProductGrid');
+  const multiBtn = document.getElementById('gridModeMultiBtn');
+  const singleBtn = document.getElementById('gridModeSingleBtn');
+  if (!grid) return;
+
+  if (mode === 'single') {
+    grid.classList.add('single-col');
+    if (singleBtn) singleBtn.classList.add('active');
+    if (multiBtn) multiBtn.classList.remove('active');
+  } else {
+    grid.classList.remove('single-col');
+    if (multiBtn) multiBtn.classList.add('active');
+    if (singleBtn) singleBtn.classList.remove('active');
+  }
+};
+
+window.cardSetImage = function(productId, idx, total) {
+  if (!total || total <= 1) return;
+  const safeIdx = ((idx % total) + total) % total;
+  cardImageIndexMap[productId] = safeIdx;
+
+  const mediaEl = document.getElementById('cardMedia_' + productId);
+  if (mediaEl) {
+    mediaEl.querySelectorAll('img').forEach((img, i) => {
+      img.style.opacity = (i === safeIdx) ? '1' : '0';
+    });
+  }
+  const dotsEl = document.getElementById('cardDots_' + productId);
+  if (dotsEl) {
+    dotsEl.querySelectorAll('.brioni-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === safeIdx);
+    });
+  }
+};
+
+window.cardNextImage = function(productId, total) {
+  const curr = cardImageIndexMap[productId] || 0;
+  window.cardSetImage(productId, curr + 1, total);
+};
+
+window.cardPrevImage = function(productId, total) {
+  const curr = cardImageIndexMap[productId] || 0;
+  window.cardSetImage(productId, curr - 1, total);
+};
+
 function displayProducts(items) {
   const productGrid = document.getElementById('productGrid') || document.getElementById('shopProductGrid');
   if (!productGrid) return;
 
   if (items.length === 0) {
-    productGrid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 40px; color: var(--ink-soft); font-family:var(--mono);">No pieces match this selection in the vault.</div>';
+    productGrid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 48px 20px; color: var(--ink-soft); font-family:var(--mono);">No pieces match this selection in the archive.</div>';
     return;
   }
 
   productGrid.innerHTML = items.map(p => {
     const imgArray = typeof window.parseProductImages === 'function' ? window.parseProductImages(p) : (p.images || [p.img || 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg']);
-    
+    const totalImgs = imgArray.length;
+    cardImageIndexMap[p.id] = 0;
+
     let imgHTML = '';
-    if (imgArray.length > 0) {
+    if (totalImgs > 0) {
       imgHTML = imgArray.map((src, idx) => `
-        <img src="${src}" alt="${p.name || 'Product'}" loading="lazy" decoding="async" width="400" height="400" style="opacity: ${idx === 0 ? '1' : '0'};" onerror="this.onerror=null; this.src='https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg';">
+        <img src="${src}" alt="${p.name || 'Product'}" loading="lazy" decoding="async" width="400" height="500" style="opacity: ${idx === 0 ? '1' : '0'};" onerror="this.onerror=null; this.src='https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg';">
       `).join('');
     } else {
-      imgHTML = `<img src="https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg" alt="Pleated Archive" loading="lazy" decoding="async" width="400" height="400" style="opacity: 1;">`;
+      imgHTML = `<img src="https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg" alt="Pleated Archive" loading="lazy" decoding="async" width="400" height="500" style="opacity: 1;">`;
     }
 
     const unavail = window.getUnavailableSizes(p);
     const isAllOut = ['S', 'M', 'L', 'XL'].every(s => unavail.includes(s));
-    const hasOutSizes = unavail.length > 0 && !isAllOut;
     const isSaved = window.getWishlist().includes(p.id);
 
-    return `
-      <div class="tag-card" onclick="openProductModal('${p.id}')">
-        <div class="tag-hole"></div>
-        <button type="button" class="wishlist-heart-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); toggleWishlist('${p.id}', this)" title="Save to Private Wardrobe" aria-label="Save to Private Wardrobe">${isSaved ? '♥' : '♡'}</button>
-        <div class="tag-cat">${p.category || 'Archive'}</div>
-        <h3 class="tag-name">${p.name || 'Untitled'}</h3>
-        <p class="tag-desc">${p.description || ''}</p>
-        <div class="garment-image-wrap product-img-container">
-          ${imgHTML}
-        </div>
-        <div class="tag-meta">
-          <span class="tag-price">৳${Number(p.price || 0).toLocaleString()}</span>
-          <span class="tag-code">${p.code || ''}</span>
-        </div>
-        <button onclick="event.stopPropagation(); openProductModal('${p.id}')" class="add-btn">
-          ${isAllOut ? 'Archive Locked — Sold Out' : (hasOutSizes ? 'Select Size (Some Out)' : 'View & Select Size')}
-        </button>
+    const arrowsHTML = totalImgs > 1 ? `
+      <button type="button" class="brioni-card-arrow brioni-card-prev" onclick="event.stopPropagation(); cardPrevImage('${p.id}', ${totalImgs})" aria-label="Previous image">‹</button>
+      <button type="button" class="brioni-card-arrow brioni-card-next" onclick="event.stopPropagation(); cardNextImage('${p.id}', ${totalImgs})" aria-label="Next image">›</button>
+    ` : '';
+
+    const dotsHTML = totalImgs > 1 ? `
+      <div class="brioni-card-dots" id="cardDots_${p.id}">
+        ${imgArray.map((_, i) => `
+          <button type="button" class="brioni-dot ${i === 0 ? 'active' : ''}" onclick="event.stopPropagation(); cardSetImage('${p.id}', ${i}, ${totalImgs})" aria-label="Image ${i + 1}"></button>
+        `).join('')}
+      </div>
+    ` : `
+      <div class="brioni-card-dots">
+        <span class="brioni-dot active"></span>
       </div>
     `;
-  }).join('');
 
-  if (typeof window.initProductSlideshowAndZoom === 'function') {
-    window.initProductSlideshowAndZoom();
-  }
+    const badgeText = isAllOut ? 'SOLD OUT' : 'NEW ARRIVAL';
+
+    return `
+      <article class="brioni-card" onclick="openProductModal('${p.id}')">
+        <div class="brioni-card-media" id="cardMedia_${p.id}">
+          ${imgHTML}
+          ${arrowsHTML}
+          <button type="button" class="wishlist-heart-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); toggleWishlist('${p.id}', this)" title="Save to Private Wardrobe" aria-label="Save to Private Wardrobe">${isSaved ? '♥' : '♡'}</button>
+          <span class="brioni-card-tag">${badgeText}</span>
+        </div>
+        <div class="brioni-card-info">
+          <h3 class="brioni-card-title">${p.name || 'Untitled'}</h3>
+          <div class="brioni-card-price">৳${Number(p.price || 0).toLocaleString()}</div>
+          ${dotsHTML}
+        </div>
+      </article>
+    `;
+  }).join('');
 }
 
 // 2. MODAL IMAGE VIEWER & SWIPER ENGINE (Classic Clean UI)

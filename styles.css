@@ -1379,3 +1379,210 @@ footer nav a:hover { color: var(--espresso); }
     font-size: 10px;
   }
 }
+
+/* ==========================================================================
+   BRIONI-STYLE LUXURY SHOP INTERFACE (MINIMALIST GRID + CARD CAROUSEL)
+   ========================================================================== */
+.brioni-toolbar-wrap {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--ivory);
+  margin-bottom: 0;
+}
+.brioni-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  gap: 12px;
+}
+.brioni-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--espresso);
+}
+.brioni-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.brioni-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.brioni-view-btn {
+  background: none;
+  border: none;
+  padding: 4px;
+  color: var(--stone);
+  opacity: 0.45;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s, color 0.2s;
+}
+.brioni-view-btn.active,
+.brioni-view-btn:hover {
+  color: var(--espresso);
+  opacity: 1;
+}
+.brioni-sort-select {
+  background: transparent;
+  border: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--espresso);
+  cursor: pointer;
+  padding: 6px 4px;
+  outline: none;
+}
+.brioni-filter-panel {
+  border-top: 1px solid var(--line);
+  background: #FAF8F3;
+}
+
+.brioni-grid-container {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.brioni-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  background: var(--ivory);
+}
+@media (min-width: 900px) {
+  .brioni-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+}
+.brioni-grid.single-col {
+  grid-template-columns: 1fr;
+}
+@media (min-width: 900px) {
+  .brioni-grid.single-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.brioni-card {
+  background: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  position: relative;
+}
+.brioni-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: #ECE6D9;
+  overflow: hidden;
+}
+.brioni-card-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.35s ease, transform 0.55s ease;
+}
+.brioni-card:hover .brioni-card-media img {
+  transform: scale(1.02);
+}
+
+.brioni-card-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  background: rgba(245, 241, 232, 0.45);
+  border: none;
+  color: var(--espresso);
+  width: 28px;
+  height: 36px;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.78;
+  transition: background 0.2s, opacity 0.2s;
+}
+.brioni-card-arrow:hover {
+  background: rgba(245, 241, 232, 0.88);
+  opacity: 1;
+}
+.brioni-card-prev { left: 4px; }
+.brioni-card-next { right: 4px; }
+
+.brioni-card-tag {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  z-index: 5;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--walnut);
+  background: rgba(245, 241, 232, 0.86);
+  padding: 3px 7px;
+}
+
+.brioni-card-info {
+  padding: 14px 14px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+@media (min-width: 768px) {
+  .brioni-card-info { padding: 16px 18px 26px; }
+}
+.brioni-card-title {
+  font-family: var(--display);
+  font-size: clamp(16px, 2.2vw, 20px);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--espresso);
+  margin: 0 0 6px;
+}
+.brioni-card-price {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--walnut);
+  margin-bottom: 12px;
+}
+.brioni-card-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.brioni-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--camel);
+  border: 1px solid rgba(42, 35, 27, 0.25);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.brioni-dot.active {
+  background: var(--espresso);
+  box-shadow: 0 0 0 2px var(--ivory), 0 0 0 3.5px var(--espresso);
+}

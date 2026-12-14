@@ -45,35 +45,62 @@
   </div>
 </header>
 
-<main style="padding: 132px 0 96px;">
-  <div class="wrap">
-    <div style="margin-bottom: 36px;">
-      <div class="eyebrow">Seasonal Archive</div>
-      <h1 style="font-family:var(--display); font-weight:500; font-size:clamp(38px, 5.5vw, 56px); margin:0; color:var(--espresso);">The Complete Collection</h1>
+<main style="padding: 108px 0 84px;">
+  <div class="wrap" style="padding-bottom: 16px;">
+    <div style="margin-bottom: 18px;">
+      <div class="eyebrow" style="margin-bottom:6px;">Seasonal Archive</div>
+      <h1 style="font-family:var(--display); font-weight:500; font-size:clamp(32px, 5vw, 48px); margin:0; color:var(--espresso);">The Complete Collection</h1>
+    </div>
+  </div>
+
+  <!-- Brioni-Style Minimalist Utility Bar -->
+  <div class="brioni-toolbar-wrap">
+    <div class="wrap brioni-toolbar">
+      <button type="button" class="brioni-bar-btn" id="brioniFilterToggle" onclick="toggleBrioniFilterPanel()">
+        <span>FILTER</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+
+      <div class="brioni-toolbar-right">
+        <div class="brioni-view-toggle" role="group" aria-label="Grid layout">
+          <button type="button" id="gridModeMultiBtn" class="brioni-view-btn active" onclick="setShopGridMode('multi')" title="Grid view" aria-label="Grid view">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6"/><rect x="9" y="1" width="6" height="6"/><rect x="1" y="9" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/></svg>
+          </button>
+          <button type="button" id="gridModeSingleBtn" class="brioni-view-btn" onclick="setShopGridMode('single')" title="Single column view" aria-label="Single column view">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="1" width="8" height="6"/><rect x="4" y="9" width="8" height="6"/></svg>
+          </button>
+        </div>
+
+        <div class="brioni-sort-wrap">
+          <select id="shopSortSelect" class="brioni-sort-select" onchange="applyShopFilters()" aria-label="Sort by">
+            <option value="newest">SORT BY: FEATURED</option>
+            <option value="price-asc">PRICE: LOW TO HIGH</option>
+            <option value="price-desc">PRICE: HIGH TO LOW</option>
+          </select>
+        </div>
+      </div>
     </div>
 
-    <div class="filter-bar" id="shopFilterBar"></div>
-
-    <div class="shop-controls-bar" id="shopControlsBar">
-      <div class="shop-controls-group">
-        <select id="shopSortSelect" class="shop-select" onchange="applyShopFilters()" aria-label="Sort collection">
-          <option value="newest">Sort: Featured</option>
-          <option value="price-asc">Price: Low to High</option>
-          <option value="price-desc">Price: High to Low</option>
-        </select>
-        <label class="shop-toggle-label">
-          <input type="checkbox" id="shopInStockOnly" onchange="applyShopFilters()">
-          <span>In-Stock Only</span>
-        </label>
-      </div>
-      <div class="shop-controls-group">
-        <button type="button" onclick="openWardrobeModal()" class="filter-btn" id="wardrobeOpenBtn" style="border:1px solid var(--line-strong);">
-          ♡ Saved Wardrobe (<span id="wardrobeCount">0</span>)
-        </button>
+    <!-- Expandable Filter Panel -->
+    <div id="brioniFilterPanel" class="brioni-filter-panel" style="display:none;">
+      <div class="wrap" style="padding-top:16px; padding-bottom:18px;">
+        <div class="filter-bar" id="shopFilterBar" style="margin-bottom:14px; padding-bottom:14px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <label class="shop-toggle-label">
+            <input type="checkbox" id="shopInStockOnly" onchange="applyShopFilters()">
+            <span>In-Stock Only</span>
+          </label>
+          <button type="button" onclick="openWardrobeModal()" class="filter-btn" id="wardrobeOpenBtn" style="border:1px solid var(--line-strong);">
+            ♡ Saved Wardrobe (<span id="wardrobeCount">0</span>)
+          </button>
+        </div>
       </div>
     </div>
+  </div>
 
-    <div class="grid" id="shopProductGrid"></div>
+  <!-- Edge-to-Edge Brioni-Style Product Grid -->
+  <div class="brioni-grid-container">
+    <div class="brioni-grid" id="shopProductGrid"></div>
   </div>
 </main>
 
