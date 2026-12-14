@@ -416,21 +416,38 @@ window.addEventListener('DOMContentLoaded', async () => {
     const orderCode = urlParams.get('order') || urlParams.get('order_code') || '';
     
     if (paymentStatus === 'success') {
-      alert(`★ Payment Verified Successful! Order ${orderCode} has been confirmed.`);
-      
       let orders = JSON.parse(localStorage.getItem('pleated_orders_v1') || '[]');
       const idx = orders.findIndex(o => o.order_code === orderCode);
-      if(idx !== -1) {
+      let matchedOrder = idx !== -1 ? orders[idx] : null;
+      if (idx !== -1) {
         orders[idx].status = 'paid';
         localStorage.setItem('pleated_orders_v1', JSON.stringify(orders));
         if (window.PleatedVault) {
           window.PleatedVault.set('pleated_orders_v1', orders);
         }
       }
+      if (window.pleatedSupabase && orderCode) {
+        window.pleatedSupabase.from('orders').update({ status: 'paid' }).eq('order_code', orderCode).catch(() => {});
+      }
 
       sendTelegramOrderAlert(`✅ *PAYMENT CONFIRMED — ZINIPAY*\n\n🧾 Invoice: \`${orderCode}\`\n💳 Status: *PAID SUCCESSFULLY*`);
-      window.location.href = PLEATED_CONFIG.INSTAGRAM_URL;
-      return; 
+      window.history.replaceState({}, document.title, window.location.pathname);
+
+      if (matchedOrder) {
+        window.showPleatedReceiptPrinter(matchedOrder);
+      } else {
+        window.showPleatedReceiptPrinter({
+          order_code: orderCode || 'ORD-VERIFIED',
+          customer_name: 'Valued Client',
+          customer_phone: 'Verified via ZiniPay',
+          status: 'paid',
+          total_amount: 0,
+          shipping_address: { payment_method: 'zinipay', items: [] },
+          created_at: new Date().toISOString()
+        });
+      }
+      updateCartUI();
+      return;
     } else {
       alert(`Payment cancelled or unpaid for order ${orderCode}.`);
       sendTelegramOrderAlert(`❌ *PAYMENT UNPAID / CANCELLED — ZINIPAY*\n\n🧾 Invoice: \`${orderCode}\`\n💳 Status: *NOT PAID*`);
@@ -457,10 +474,35 @@ window.initProductSlideshowAndZoom = function() {
 };
 
 const header = document.getElementById('siteHeader');
-window.addEventListener('scroll', () => {
+function updateHeaderTransparency() {
   if (!header) return;
-  if (window.scrollY > 40) header.classList.add('scrolled');
+  const y = window.scrollY || 0;
+  const ratio = Math.min(1, y / 220);
+  header.style.background = `rgba(245, 241, 232, ${(ratio * 0.96).toFixed(3)})`;
+  header.style.backdropFilter = `blur(${(ratio * 12).toFixed(1)}px)`;
+  header.style.webkitBackdropFilter = `blur(${(ratio * 12).toFixed(1)}px)`;
+  header.style.borderBottomColor = `rgba(133, 116, 109, ${(ratio * 0.24).toFixed(3)})`;
+  if (y > 40) header.classList.add('scrolled');
   else header.classList.remove('scrolled');
+}
+window.addEventListener('scroll', updateHeaderTransparency, { passive: true });
+document.addEventListener('DOMContentLoaded', updateHeaderTransparency);
+
+// Disable right-click inspect & DevTools keyboard shortcuts
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+});
+document.addEventListener('keydown', (e) => {
+  const key = (e.key || '').toUpperCase();
+  if (
+    key === 'F12' ||
+    ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'J', 'C', 'K'].includes(key)) ||
+    ((e.ctrlKey || e.metaKey) && ['U', 'S'].includes(key))
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    return false;
+  }
 });
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -831,8 +873,8 @@ window.submitCheckoutOrder = async function(opts) {
           }
 
           localStorage.removeItem(CART_STORAGE_KEY);
-          alert('Order Confirmed via Cash on Delivery!\nInvoice: ' + orderCode + '\nTotal: ৳' + totalAmount.toLocaleString());
-          window.location.href = PLEATED_CONFIG.INSTAGRAM_URL;
+          updateCartUI();
+          window.showPleatedReceiptPrinter(orderPayload);
           return;
         }
 
@@ -843,13 +885,303 @@ window.submitCheckoutOrder = async function(opts) {
     }
 
     localStorage.removeItem(CART_STORAGE_KEY);
-    alert('Order Confirmed! Invoice ' + orderCode + ' logged successfully.');
-    window.location.href = PLEATED_CONFIG.INSTAGRAM_URL;
+    updateCartUI();
+    window.showPleatedReceiptPrinter(orderPayload);
   } catch (err) {
     alert('Payment connection notice: ' + err.message);
     submitBtn.disabled = false;
     submitBtn.textContent = 'Proceed to Secure Payment →';
   }
+};
+
+function showPleatedToast(msg) {
+  const existing = document.getElementById('pleatedToastMsg');
+  if (existing) existing.remove();
+  const el = document.createElement('div');
+  el.id = 'pleatedToastMsg';
+  el.className = 'pleated-toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 4000);
+}
+
+async function notifyReceiptDownloaded(orderCode) {
+  showPleatedToast(`Receipt downloaded — ${orderCode}`);
+  try {
+    if ('Notification' in window) {
+      let perm = Notification.permission;
+      if (perm === 'default') {
+        perm = await Notification.requestPermission();
+      }
+      if (perm === 'granted') {
+        const title = 'PLEATED — Archival Receipt Saved';
+        const options = {
+          body: `Your receipt for invoice ${orderCode} has been downloaded to your device.`,
+          tag: 'pleated-receipt-' + orderCode
+        };
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          const reg = await navigator.serviceWorker.ready.catch(() => null);
+          if (reg && reg.showNotification) {
+            reg.showNotification(title, options);
+            return;
+          }
+        }
+        new Notification(title, options);
+      }
+    }
+  } catch (e) {}
+}
+
+window.downloadPleatedReceipt = function(order) {
+  const ship = (order && order.shipping_address) || {};
+  const orderCode = order.order_code || ship.order_code || 'ORD-PLEATED';
+  const items = Array.isArray(ship.items) ? ship.items : (Array.isArray(order.items) ? order.items : []);
+  const deliveryFee = Number(ship.delivery_charge || order.delivery_charge || 80);
+  const totalAmount = Number(order.total_amount || 0);
+  const dateStr = new Date(order.created_at || Date.now()).toLocaleString();
+  const custName = order.customer_name || ship.name || 'Valued Client';
+  const custPhone = order.customer_phone || ship.phone || 'N/A';
+  const altPhone = ship.alt_phone || '';
+  const custEmail = order.customer_email || ship.email || '';
+  const custAddr = ship.address || order.delivery_address || 'Dhaka, Bangladesh';
+  const notes = ship.order_notes || '';
+  const payMethod = String(ship.payment_method || (String(order.status || '').includes('cod') ? 'CASH ON DELIVERY' : 'ZINIPAY')).toUpperCase();
+  const statusLabel = String(order.status || 'CONFIRMED').replace(/_/g, ' ').toUpperCase();
+
+  const canvasHeight = 760 + Math.max(1, items.length) * 44 + (notes ? 48 : 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = canvasHeight;
+  const ctx = canvas.getContext('2d');
+
+  // Ivory archival paper background
+  ctx.fillStyle = '#FAF6ED';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Outer double border
+  ctx.strokeStyle = '#2A231B';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+  ctx.strokeStyle = '#A2917F';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(38, 38, canvas.width - 76, canvas.height - 76);
+
+  // Header
+  ctx.fillStyle = '#2A231B';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 46px Georgia, serif';
+  ctx.fillText('P L E A T E D', 450, 108);
+  ctx.fillStyle = '#52453C';
+  ctx.font = '16px monospace';
+  ctx.fillText('FINE MENSWEAR ARCHIVE  ·  DHAKA', 450, 140);
+  ctx.fillStyle = '#85746D';
+  ctx.font = '14px monospace';
+  ctx.fillText('OFFICIAL CLIENT RECEIPT & DISPATCH SLIP', 450, 168);
+
+  const drawDivider = (yPos) => {
+    ctx.strokeStyle = '#A2917F';
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(64, yPos);
+    ctx.lineTo(836, yPos);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  drawDivider(196);
+
+  // Meta & Client Details
+  ctx.textAlign = 'left';
+  let y = 236;
+  const writeRow = (label, value) => {
+    ctx.fillStyle = '#85746D';
+    ctx.font = 'bold 15px monospace';
+    ctx.fillText(label, 68, y);
+    ctx.fillStyle = '#2A231B';
+    ctx.font = '16px monospace';
+    ctx.fillText(String(value || '—').slice(0, 56), 270, y);
+    y += 32;
+  };
+
+  writeRow('INVOICE NO:', orderCode);
+  writeRow('DATE & TIME:', dateStr);
+  writeRow('STATUS:', statusLabel);
+  writeRow('PAYMENT:', payMethod);
+  y += 8;
+  drawDivider(y - 10);
+  y += 22;
+
+  writeRow('CLIENT:', custName);
+  writeRow('PHONE:', custPhone + (altPhone ? ` / ${altPhone}` : ''));
+  if (custEmail) writeRow('EMAIL:', custEmail);
+  writeRow('ADDRESS:', custAddr);
+  if (notes) writeRow('NOTES:', notes);
+
+  y += 8;
+  drawDivider(y - 10);
+  y += 26;
+
+  // Items header
+  ctx.fillStyle = '#52453C';
+  ctx.font = 'bold 15px monospace';
+  ctx.fillText('GARMENT PIECE', 68, y);
+  ctx.textAlign = 'right';
+  ctx.fillText('AMOUNT', 832, y);
+  y += 28;
+
+  items.forEach(item => {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#2A231B';
+    ctx.font = '16px monospace';
+    const line = `${item.name || 'Garment'} [Size: ${item.size || 'M'}] x${item.qty || 1}`;
+    ctx.fillText(line.slice(0, 48), 68, y);
+    ctx.textAlign = 'right';
+    const lineTotal = (Number(item.price) || 0) * (Number(item.qty) || 1);
+    ctx.fillText('৳' + lineTotal.toLocaleString(), 832, y);
+    y += 34;
+  });
+
+  if (items.length === 0) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#85746D';
+    ctx.fillText('Archive Order Items', 68, y);
+    y += 34;
+  }
+
+  y += 10;
+  drawDivider(y - 10);
+  y += 26;
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#52453C';
+  ctx.font = '16px monospace';
+  ctx.fillText('DELIVERY CHARGE', 68, y);
+  ctx.textAlign = 'right';
+  ctx.fillText('৳' + deliveryFee.toLocaleString(), 832, y);
+  y += 38;
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#2A231B';
+  ctx.font = 'bold 24px monospace';
+  ctx.fillText('TOTAL PAID / DUE', 68, y);
+  ctx.textAlign = 'right';
+  ctx.fillText('৳' + totalAmount.toLocaleString(), 832, y);
+
+  // Footer note
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#85746D';
+  ctx.font = '14px monospace';
+  ctx.fillText('THANK YOU FOR ACQUIRING FROM PLEATED  ·  WWW.PLEATED.STORE', 450, canvas.height - 64);
+
+  const link = document.createElement('a');
+  link.download = `PLEATED-Receipt-${orderCode}.png`;
+  link.href = canvas.toDataURL('image/png');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  notifyReceiptDownloaded(orderCode);
+};
+
+window.showPleatedReceiptPrinter = function(order) {
+  const existing = document.getElementById('pleatedReceiptOverlay');
+  if (existing) existing.remove();
+
+  const ship = (order && order.shipping_address) || {};
+  const orderCode = order.order_code || ship.order_code || 'ORD-PLEATED';
+  const items = Array.isArray(ship.items) ? ship.items : (Array.isArray(order.items) ? order.items : []);
+  const deliveryFee = Number(ship.delivery_charge || order.delivery_charge || 80);
+  const totalAmount = Number(order.total_amount || 0);
+  const dateStr = new Date(order.created_at || Date.now()).toLocaleString();
+  const custName = order.customer_name || ship.name || 'Valued Client';
+  const custPhone = order.customer_phone || ship.phone || 'N/A';
+  const altPhone = ship.alt_phone || '';
+  const custEmail = order.customer_email || ship.email || '';
+  const custAddr = ship.address || order.delivery_address || 'Dhaka, Bangladesh';
+  const notes = ship.order_notes || '';
+  const payMethod = String(ship.payment_method || (String(order.status || '').includes('cod') ? 'CASH ON DELIVERY' : 'ZINIPAY')).toUpperCase();
+  const statusLabel = String(order.status || 'CONFIRMED').replace(/_/g, ' ').toUpperCase();
+
+  window.__lastPleatedReceiptOrder = order;
+
+  const itemsHtml = items.length > 0
+    ? items.map(i => `
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+          <span>${i.name || 'Garment'} (${i.size || 'M'}) ×${i.qty || 1}</span>
+          <span>৳${((Number(i.price) || 0) * (Number(i.qty) || 1)).toLocaleString()}</span>
+        </div>
+      `).join('')
+    : '<div style="color:#85746D;">Order Confirmed</div>';
+
+  const overlay = document.createElement('div');
+  overlay.id = 'pleatedReceiptOverlay';
+  overlay.className = 'receipt-printer-overlay';
+  overlay.innerHTML = `
+    <div class="printer-stage">
+      <div class="printer-housing">
+        <div class="printer-top-bar">
+          <span class="printer-brand">PLEATED ARCHIVE PRINTER · MODEL IV</span>
+          <span class="printer-led">PRINTING</span>
+        </div>
+        <div class="printer-slot"></div>
+      </div>
+
+      <div class="printer-paper-chute">
+        <div class="thermal-paper" id="pleatedThermalPaper">
+          <div style="text-align:center; border-bottom:1px dashed #A2917F; padding-bottom:10px; margin-bottom:10px;">
+            <div style="font-family:var(--display); font-size:24px; font-weight:600; letter-spacing:0.18em;">PLEATED</div>
+            <div style="font-size:9.5px; color:#52453C; letter-spacing:0.14em;">FINE MENSWEAR · DHAKA</div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px;">
+            <span style="color:#85746D;">INVOICE:</span><strong>${orderCode}</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px;">
+            <span style="color:#85746D;">DATE:</span><span>${dateStr}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px;">
+            <span style="color:#85746D;">PAYMENT:</span><span>${payMethod}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px dashed #A2917F;">
+            <span style="color:#85746D;">STATUS:</span><strong>${statusLabel}</strong>
+          </div>
+
+          <div style="font-size:10.5px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px dashed #A2917F;">
+            <div><strong>${custName}</strong></div>
+            <div>${custPhone}${altPhone ? ' / ' + altPhone : ''}</div>
+            ${custEmail ? `<div>${custEmail}</div>` : ''}
+            <div style="color:#52453C; margin-top:2px;">${custAddr}</div>
+            ${notes ? `<div style="color:#85746D; margin-top:2px;">Note: ${notes}</div>` : ''}
+          </div>
+
+          <div style="font-size:10.5px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px dashed #A2917F;">
+            ${itemsHtml}
+          </div>
+
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px;">
+            <span>DELIVERY</span><span>৳${deliveryFee.toLocaleString()}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:700; margin-top:6px;">
+            <span>TOTAL</span><span>৳${totalAmount.toLocaleString()}</span>
+          </div>
+
+          <button type="button" class="receipt-tear-btn" onclick="document.getElementById('pleatedThermalPaper').classList.add('torn'); this.textContent='✓ Receipt Torn Off'; this.disabled=true;">
+            ✂ Tear Off Receipt
+          </button>
+        </div>
+      </div>
+
+      <div class="receipt-actions-bar">
+        <button type="button" class="receipt-dl-btn" onclick="window.downloadPleatedReceipt(window.__lastPleatedReceiptOrder)">
+          ↓ Download Receipt
+        </button>
+        <button type="button" class="receipt-done-btn" onclick="document.getElementById('pleatedReceiptOverlay').remove(); window.location.href='shop.html';">
+          Done
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
 };
 
 document.addEventListener('DOMContentLoaded', () => {

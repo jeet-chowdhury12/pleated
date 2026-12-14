@@ -146,15 +146,17 @@ header {
   left: 0;
   width: 100%;
   z-index: 1000;
-  background: rgba(245, 241, 232, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(133, 116, 109, 0.15);
-  transition: background 0.35s ease, border-color 0.35s ease;
+  background: rgba(245, 241, 232, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  border-bottom: 1px solid rgba(133, 116, 109, 0);
+  transition: background 0.25s ease, border-color 0.25s ease, backdrop-filter 0.25s ease;
 }
 
 header.scrolled {
-  background: rgba(245, 241, 232, 0.94);
+  background: rgba(245, 241, 232, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom-color: var(--line);
 }
 
@@ -1655,4 +1657,193 @@ footer nav a:hover { color: var(--espresso); }
 }
 .color-swatch-circle.active {
   box-shadow: 0 0 0 2.5px var(--ivory), 0 0 0 4px var(--espresso);
+}
+
+/* ==========================================================================
+   THERMAL RECEIPT PRINTER ANIMATION & DOWNLOADABLE RECEIPT
+   ========================================================================== */
+.receipt-printer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(42, 35, 27, 0.84);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+.printer-stage {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.printer-housing {
+  width: 100%;
+  background: linear-gradient(180deg, #3A3128 0%, #2A231B 100%);
+  border: 1px solid #52453C;
+  border-radius: 14px 14px 6px 6px;
+  padding: 16px 20px 14px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  position: relative;
+  z-index: 3;
+}
+.printer-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.printer-brand {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #D8CEC0;
+}
+.printer-led {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: #A6C48A;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.printer-led::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #84CC16;
+  box-shadow: 0 0 8px #84CC16;
+  animation: ledPulse 1.2s infinite ease-in-out;
+}
+@keyframes ledPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.printer-slot {
+  height: 10px;
+  background: #14100C;
+  border-radius: 4px;
+  border-top: 1px solid #1E1812;
+  border-bottom: 1px solid #52453C;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,0.8);
+}
+.printer-paper-chute {
+  width: 90%;
+  overflow: hidden;
+  position: relative;
+  z-index: 2;
+  margin-top: -4px;
+  padding-bottom: 14px;
+}
+.thermal-paper {
+  background: #FAF6ED;
+  color: #2A231B;
+  padding: 24px 20px 20px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  border-left: 1px solid #E2D9C8;
+  border-right: 1px solid #E2D9C8;
+  position: relative;
+  transform-origin: top center;
+  animation: thermalPrintFeed 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes thermalPrintFeed {
+  0% { transform: translateY(-100%); opacity: 0.2; }
+  20% { opacity: 1; }
+  45% { transform: translateY(-58%); }
+  65% { transform: translateY(-32%); }
+  85% { transform: translateY(-10%); }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.thermal-paper.torn {
+  animation: tearOffReceipt 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes tearOffReceipt {
+  0% { transform: translateY(0) rotate(0deg); }
+  40% { transform: translateY(14px) rotate(-1.6deg); }
+  100% { transform: translateY(6px) rotate(0deg); box-shadow: 0 22px 44px rgba(0,0,0,0.45); }
+}
+.thermal-paper::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 8px;
+  background: linear-gradient(135deg, #FAF6ED 50%, transparent 50%) 0 0 / 12px 8px repeat-x,
+              linear-gradient(225deg, #FAF6ED 50%, transparent 50%) 0 0 / 12px 8px repeat-x;
+}
+.receipt-tear-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px 12px;
+  border: 1px dashed #85746D;
+  background: rgba(162, 145, 127, 0.14);
+  color: #2A231B;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.receipt-tear-btn:hover {
+  background: rgba(162, 145, 127, 0.28);
+}
+.receipt-actions-bar {
+  display: flex;
+  gap: 10px;
+  width: 90%;
+  margin-top: 14px;
+}
+.receipt-dl-btn {
+  flex: 1;
+  padding: 13px 16px;
+  background: #F5F1E8;
+  color: #2A231B;
+  border: 1px solid #A2917F;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.receipt-dl-btn:hover { background: #FFFDF8; }
+.receipt-done-btn {
+  padding: 13px 18px;
+  background: transparent;
+  color: #F5F1E8;
+  border: 1px solid rgba(245, 241, 232, 0.4);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.receipt-done-btn:hover { border-color: #F5F1E8; }
+.pleated-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 4000;
+  background: #2A231B;
+  color: #F5F1E8;
+  border: 1px solid #A2917F;
+  padding: 12px 18px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.35);
 }

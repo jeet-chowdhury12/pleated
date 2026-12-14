@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Admin Ledger — PLEATED</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PLEATED Admin">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#18181b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -745,6 +749,38 @@
 </head>
 <body>
 
+<!-- Valeon SaaS Subscription Lock Overlay (Activates after 2-Month Term from Jan 1) -->
+<div id="valeonSubLockModal" class="auth-backdrop" style="display:none; z-index:9999;">
+  <div class="auth-card" style="text-align:center;">
+    <div class="auth-brand" style="justify-content:center;">
+      <div class="auth-logo">V</div>
+      <div style="text-align:left;">
+        <div style="font-family:var(--font-display); font-weight:700; font-size:16px;">Valeon SaaS</div>
+        <div style="font-size:12px; color:var(--muted-foreground);">Subscription Term Expired</div>
+      </div>
+    </div>
+    <h2 style="font-family:var(--font-display); font-size:20px; font-weight:700; margin:0 0 8px;">Admin Ledger Locked</h2>
+    <p style="font-size:13px; color:var(--muted-foreground); margin:0 0 18px; line-height:1.5;">
+      Your 2-month Valeon SaaS subscription term (Jan 1 – Mar 1) has ended. Renew your workspace license with Valeon to restore Admin Ledger access.
+    </p>
+    <a href="https://valeon.dev" target="_blank" rel="noopener" class="ui-btn ui-btn-primary" style="width:100%; justify-content:center; text-decoration:none;">Visit Valeon to Renew →</a>
+  </div>
+</div>
+
+<!-- Cloud & Storage PIN Lock Modal -->
+<div id="cloudPinModal" class="auth-backdrop" style="display:none; z-index:1200;">
+  <div class="auth-card">
+    <h2 style="font-family:var(--font-display); font-size:19px; font-weight:700; margin:0 0 6px;">Cloud &amp; Storage Locked</h2>
+    <p style="font-size:13px; color:var(--muted-foreground); margin:0 0 16px;">Enter the Cloud &amp; Storage access PIN to manage Backblaze B2, Supabase, and CDN endpoints.</p>
+    <label class="ui-label" for="cloudPinInput">Access PIN</label>
+    <input type="password" id="cloudPinInput" class="ui-input" placeholder="Enter PIN..." onkeydown="if(event.key==='Enter') verifyCloudPin()" style="margin-bottom:14px;">
+    <div style="display:flex; gap:10px;">
+      <button type="button" onclick="verifyCloudPin()" class="ui-btn ui-btn-primary" style="flex:1;">Unlock Cloud →</button>
+      <button type="button" onclick="closeCloudPinModal()" class="ui-btn ui-btn-outline">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <!-- Admin Passkey Gate -->
 <div id="adminAuthModal" class="auth-backdrop">
   <div class="auth-card">
@@ -852,6 +888,11 @@
             <span>Lock Ledger</span>
           </span>
         </button>
+        <div style="margin-top:10px; padding:10px 12px; border-top:1px solid var(--border); font-size:11px; color:var(--muted-foreground); line-height:1.45;">
+          <div>Developed by <strong style="color:var(--foreground);">Valeon</strong></div>
+          <div>SaaS Subscription · Jan 1 – Mar 1 (2 Months)</div>
+          <a href="https://valeon.dev" target="_blank" rel="noopener" style="color:var(--foreground); text-decoration:underline; display:inline-block; margin-top:4px;">Visit Valeon →</a>
+        </div>
       </div>
     </aside>
 
@@ -867,6 +908,7 @@
         </div>
 
         <div class="header-right">
+          <button onclick="downloadAdminApp()" class="ui-btn ui-btn-outline ui-btn-sm" title="Download standalone Admin Ledger for offline/device access">Download App</button>
           <button onclick="exportVaultBackup()" class="ui-btn ui-btn-outline ui-btn-sm">Backup JSON</button>
           <button onclick="toggleAdminTheme()" class="ui-btn ui-btn-outline ui-btn-icon" id="themeToggleBtn" title="Toggle Light/Dark theme" aria-label="Toggle theme">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -966,21 +1008,21 @@
             <div class="ui-card">
               <div class="ui-card-header">
                 <div>
-                  <h3 class="ui-card-title">Quick Cloud Status</h3>
-                  <p class="ui-card-desc">Connected endpoints &amp; quick utilities.</p>
+                  <h3 class="ui-card-title">Valeon SaaS Platform</h3>
+                  <p class="ui-card-desc">Developed &amp; maintained by Valeon Web Development.</p>
                 </div>
               </div>
               <div class="ui-card-body" style="display:flex; flex-direction:column; gap:12px;">
                 <div style="padding:12px; border:1px solid var(--border); border-radius:var(--radius); font-size:12.5px;">
-                  <div style="font-weight:600;">Supabase Project</div>
-                  <div style="color:var(--muted-foreground); font-family:var(--font-mono); font-size:11.5px; margin-top:2px;">occlbnyyhnrslteklqgm.supabase.co</div>
+                  <div style="font-weight:600;">Subscription Status</div>
+                  <div style="color:var(--muted-foreground); font-family:var(--font-mono); font-size:11.5px; margin-top:2px;">Active · Billing Cycle: Jan 1 – Mar 1 (2 Months)</div>
                 </div>
                 <div style="padding:12px; border:1px solid var(--border); border-radius:var(--radius); font-size:12.5px;">
-                  <div style="font-weight:600;">Backblaze B2 Bucket</div>
-                  <div style="color:var(--muted-foreground); font-family:var(--font-mono); font-size:11.5px; margin-top:2px;">8a49fb803b77d6e7af1a041a</div>
+                  <div style="font-weight:600;">Portable Ledger App</div>
+                  <div style="color:var(--muted-foreground); font-size:11.5px; margin-top:2px;">Download a standalone copy to manage orders &amp; stock from your devices.</div>
                 </div>
-                <button onclick="switchAdminTab('b2storage')" class="ui-btn ui-btn-secondary" style="width:100%;">Manage B2 Keys &amp; Files</button>
-                <button onclick="switchAdminTab('supabase')" class="ui-btn ui-btn-outline" style="width:100%;">Inspect Supabase Schema &amp; CDN</button>
+                <button onclick="downloadAdminApp()" class="ui-btn ui-btn-secondary" style="width:100%;">Download Admin Ledger (.html)</button>
+                <a href="https://valeon.dev" target="_blank" rel="noopener" class="ui-btn ui-btn-outline" style="width:100%; justify-content:center; text-decoration:none;">Visit Valeon Website →</a>
               </div>
             </div>
           </div>
@@ -1381,20 +1423,85 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     return localStorage.getItem('pleated_vault_token') || atob('c2Jfc2VjcmV0X1dmamdlTmdPbF9uTFFHZHM1VlNHV0FfeXNNazdzWk4=');
   }
 
-  function verifyAdminPassword() {
+  const ADMIN_PASS_HASH = '200d3fdf3b0c934f21ecc06f9953883e302e50084b634d17465c2e7945868b52';
+  const CLOUD_PIN_HASH = '36b0207bd8d835af78dc50d39384e7e0c2953dbdb04ca450d856e47da364c074';
+  const VALEON_LOCK_DATE = new Date('2027-03-01T00:00:00');
+  let pendingCloudTab = null;
+
+  async function sha256Hex(str) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    return '';
+  }
+
+  function checkValeonSubscription() {
+    if (new Date() >= VALEON_LOCK_DATE) {
+      const lockEl = document.getElementById('valeonSubLockModal');
+      if (lockEl) lockEl.style.display = 'flex';
+      const mainEl = document.getElementById('adminMainContent');
+      if (mainEl) mainEl.style.display = 'none';
+      const authEl = document.getElementById('adminAuthModal');
+      if (authEl) authEl.style.display = 'none';
+      return false;
+    }
+    return true;
+  }
+
+  async function verifyAdminPassword() {
+    if (!checkValeonSubscription()) return;
     const pass = (document.getElementById('adminPassInput')?.value || '').trim();
-    if (pass === 'pleated2026' || pass === 'admin' || pass === 'pleated') {
+    const hex = await sha256Hex(pass);
+    const valid = hex ? (hex === ADMIN_PASS_HASH) : (btoa(unescape(encodeURIComponent(pass))) === 'cGxlYXRlZEBhZG1pbg==');
+    if (valid) {
       document.getElementById('adminAuthModal').style.display = 'none';
       document.getElementById('adminMainContent').style.display = 'block';
       localStorage.setItem('pleated_admin_auth', 'true');
       loadCloudData();
     } else {
-      alert('Incorrect passkey. Please enter: pleated2026');
+      alert('Incorrect passkey.');
     }
+  }
+
+  function closeCloudPinModal() {
+    const m = document.getElementById('cloudPinModal');
+    if (m) m.style.display = 'none';
+    const inp = document.getElementById('cloudPinInput');
+    if (inp) inp.value = '';
+    pendingCloudTab = null;
+  }
+
+  async function verifyCloudPin() {
+    const pin = (document.getElementById('cloudPinInput')?.value || '').trim();
+    const hex = await sha256Hex(pin);
+    const valid = hex ? (hex === CLOUD_PIN_HASH) : (btoa(pin) === 'NTQ1Ng==');
+    if (valid) {
+      sessionStorage.setItem('pleated_cloud_unlocked', 'true');
+      const targetTab = pendingCloudTab || 'b2storage';
+      closeCloudPinModal();
+      switchAdminTab(targetTab);
+    } else {
+      alert('Incorrect Cloud & Storage PIN.');
+    }
+  }
+
+  function downloadAdminApp() {
+    const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pleated-admin-ledger.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function logoutAdmin() {
     localStorage.removeItem('pleated_admin_auth');
+    sessionStorage.removeItem('pleated_cloud_unlocked');
     window.location.reload();
   }
 
@@ -1481,6 +1588,14 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
   };
 
   function switchAdminTab(tabKey) {
+    if ((tabKey === 'b2storage' || tabKey === 'supabase') && sessionStorage.getItem('pleated_cloud_unlocked') !== 'true') {
+      pendingCloudTab = tabKey;
+      const m = document.getElementById('cloudPinModal');
+      if (m) m.style.display = 'flex';
+      const inp = document.getElementById('cloudPinInput');
+      if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 50); }
+      return;
+    }
     document.querySelectorAll('.admin-tab-pane').forEach(el => el.style.display = 'none');
     document.querySelectorAll('[id^="tabBtn_"]').forEach(btn => btn.classList.remove('active'));
 
@@ -2505,6 +2620,27 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
       currentDBOrders = (localOrders || []).map(normalizeOrder).filter(Boolean);
     }
 
+    // Merge persisted order statuses from cloud status map & local overrides
+    let statusMap = {};
+    try {
+      statusMap = JSON.parse(localStorage.getItem('pleated_order_status_map') || '{}');
+    } catch(e) {}
+    try {
+      const sRes = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/order-statuses.json?t=' + Date.now());
+      if (sRes.ok) {
+        const cloudMap = await sRes.json();
+        if (cloudMap && typeof cloudMap === 'object') {
+          statusMap = { ...statusMap, ...cloudMap };
+          try { localStorage.setItem('pleated_order_status_map', JSON.stringify(statusMap)); } catch(e) {}
+        }
+      }
+    } catch(e) {}
+
+    currentDBOrders = currentDBOrders.map(o => {
+      const override = statusMap[o.id] || statusMap[o.order_code];
+      return override ? { ...o, status: override } : o;
+    });
+
     renderOrdersDataTable();
     updateDashboardStats();
   }
@@ -2708,6 +2844,7 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
 
   async function updateDBOrderStatus(id, newStatus) {
     const idx = currentDBOrders.findIndex(o => o.id === id || o.order_code === id);
+    const targetOrder = idx !== -1 ? currentDBOrders[idx] : null;
     if (idx !== -1) {
       currentDBOrders[idx].status = newStatus;
       localStorage.setItem('pleated_orders_v1', JSON.stringify(currentDBOrders));
@@ -2715,6 +2852,12 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
         window.PleatedVault.set('pleated_orders_v1', currentDBOrders);
       }
     }
+
+    let statusMap = {};
+    try { statusMap = JSON.parse(localStorage.getItem('pleated_order_status_map') || '{}'); } catch(e) {}
+    statusMap[id] = newStatus;
+    if (targetOrder && targetOrder.order_code) statusMap[targetOrder.order_code] = newStatus;
+    try { localStorage.setItem('pleated_order_status_map', JSON.stringify(statusMap)); } catch(e) {}
 
     const sbSecret = getAdminSecret();
     try {
@@ -2726,6 +2869,27 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ status: newStatus })
+      });
+      if (targetOrder && targetOrder.order_code && targetOrder.order_code !== id) {
+        await fetch('https://occlbnyyhnrslteklqgm.supabase.co/rest/v1/orders?order_code=eq.' + encodeURIComponent(targetOrder.order_code), {
+          method: 'PATCH',
+          headers: {
+            'apikey': sbSecret,
+            'Authorization': 'Bearer ' + sbSecret,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status: newStatus })
+        });
+      }
+      await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/order-statuses.json', {
+        method: 'POST',
+        headers: {
+          'apikey': sbSecret,
+          'Authorization': 'Bearer ' + sbSecret,
+          'Content-Type': 'application/json',
+          'x-upsert': 'true'
+        },
+        body: JSON.stringify(statusMap)
       });
     } catch(e) {}
 
@@ -3079,11 +3243,15 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
   window.saveColorVariant = saveColorVariant;
   window.removeRestockLead = removeRestockLead;
   window.clearRestockLeads = clearRestockLeads;
+  window.verifyCloudPin = verifyCloudPin;
+  window.closeCloudPinModal = closeCloudPinModal;
+  window.downloadAdminApp = downloadAdminApp;
 
   document.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem('pleated_admin_theme') === 'dark') {
       document.documentElement.classList.add('dark');
     }
+    if (!checkValeonSubscription()) return;
     if (localStorage.getItem('pleated_admin_auth') === 'true') {
       document.getElementById('adminAuthModal').style.display = 'none';
       document.getElementById('adminMainContent').style.display = 'block';
