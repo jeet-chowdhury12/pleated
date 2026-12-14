@@ -1,6 +1,11 @@
 const PLEATED_CONFIG = {
   SUPABASE_URL: 'https://occlbnyyhnrslteklqgm.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_WlFfr1KGXVbzYaG-aZatUQ_sqFp55Ny',
+  B2_BUCKET_ID: '8a49fb803b77d6e7af1a041a',
+  B2_ENDPOINT: 's3.us-east-005.backblazeb2.com',
+  B2_KEY_ID: 'a9b0b767fa4a',
+  TELEGRAM_BOT_TOKEN: '8801570799:AAHFHcz921ln1pB6zbOmBSsM0WBpOJGvj0E',
+  TELEGRAM_CHAT_ID: '1873398489',
   INSTAGRAM_URL: 'https://www.instagram.com/pleated.bangladesh?dmpr=MTBtOTFudngwZ2VzaQ=='
 };
 
@@ -782,6 +787,31 @@ window.submitCheckoutOrder = async function(opts) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ order: { id: savedOrderId, ...orderPayload } })
     }).catch(() => null);
+
+    // Direct Telegram Notification fallback
+    if (PLEATED_CONFIG.TELEGRAM_BOT_TOKEN && PLEATED_CONFIG.TELEGRAM_CHAT_ID) {
+      try {
+        const itemsList = sanitizedCart.map(i => '• ' + i.name + ' (' + i.code + ') [Size: ' + (i.size || 'M') + '] x' + i.qty).join('\n');
+        const tgMsg =
+          '🚨 *NEW ORDER CREATED — PLEATED*\n\n' +
+          '🧾 Invoice: `' + orderCode + '`\n' +
+          '👤 Customer: ' + name + '\n' +
+          '📞 Phone: ' + phone + (altPhone ? ' / Alt: ' + altPhone : '') + '\n' +
+          '📍 Address: ' + address + '\n' +
+          (orderNotes ? '📝 Notes: ' + orderNotes + '\n' : '') + '\n' +
+          '💳 *Payment Method:* ' + payMethod.toUpperCase() + '\n' +
+          '🚚 *Delivery Fee:* ৳' + shippingFee + '\n' +
+          '📌 *Status:* ' + (isZini ? 'Redirecting to Gateway...' : 'Cash on Delivery (Pending)') + '\n\n' +
+          '📦 *Items Ordered:*\n' + itemsList + '\n\n' +
+          '💰 *Total Amount:* ৳' + totalAmount.toLocaleString();
+
+        fetch('https://api.telegram.org/bot' + PLEATED_CONFIG.TELEGRAM_BOT_TOKEN + '/sendMessage', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: PLEATED_CONFIG.TELEGRAM_CHAT_ID, text: tgMsg, parse_mode: 'Markdown' })
+        }).catch(() => {});
+      } catch (e) {}
+    }
 
     if (saveRes && saveRes.ok) {
       const saveData = await saveRes.json().catch(() => null);

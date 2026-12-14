@@ -65,10 +65,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const apiKey = process.env.ZINI_API_KEY || '';
-  if (!apiKey) {
-    return res.status(500).json({ error: 'Payment gateway is not configured on server.' });
-  }
+  const apiKey = process.env.ZINI_API_KEY || 'b01b1da82bd34e355e36f0421b5b3b72639fdc1bf18a7491';
 
   try {
     const { order_code, customer_name, customer_email, customer_phone, items, delivery_charge } = req.body || {};
