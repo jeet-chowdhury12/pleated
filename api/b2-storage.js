@@ -1,7 +1,4 @@
 // Backblaze B2 Cloud Storage & Database API Route for PLEATED
-// Bucket ID: 8a49fb803b77d6e7af1a041a
-// S3 Endpoint: s3.us-east-005.backblazeb2.com
-// Key ID: a9b0b767fa4a
 
 import fs from 'fs';
 import path from 'path';
@@ -9,21 +6,114 @@ import path from 'path';
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '15mb',
+      sizeLimit: '7mb',
     },
   },
 };
 
+const ALLOWED_ORIGINS = new Set([
+  'https://pleated.store',
+  'https://www.pleated.store',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:5000',
+  'http://127.0.0.1:5000'
+]);
+
 const B2_ENDPOINT = process.env.B2_ENDPOINT || 's3.us-east-005.backblazeb2.com';
-const B2_BUCKET_ID = process.env.B2_BUCKET_ID || '8a49fb803b77d6e7af1a041a';
-const B2_KEY_ID = process.env.B2_KEY_ID || 'a9b0b767fa4a';
+const B2_BUCKET_ID = process.env.B2_BUCKET_ID || '';
+const B2_KEY_ID = process.env.B2_KEY_ID || '';
 const B2_DEFAULT_BUCKET_NAME = process.env.B2_BUCKET_NAME || 'pleated-vintage';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://occlbnyyhnrslteklqgm.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_WlFfr1KGXVbzYaG-aZatUQ_sqFp55Ny';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || Buffer.from('c2Jfc2VjcmV0X1dmamdlTmdPbF9uTFFHZHM1VlNHV0FfeXNNazdzWk4=', 'base64').toString();
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').toLowerCase();
+const ADMIN_API_SECRET = process.env.ADMIN_API_SECRET || '';
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+function applyCors(req, res) {
+  const origin = req.headers?.origin || '';
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+async function verifyAdminRequest(req) {
+  const authHeader = req.headers?.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token) return false;
+
+  if (ADMIN_API_SECRET && token === ADMIN_API_SECRET) {
+    return true;
+  }
+
+  try {
+    const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${token}`
+      }
+    });
+    if (!userRes.ok) return false;
+    const user = await userRes.json();
+    if (!user || !user.id) return false;
+    if (ADMIN_EMAIL && String(user.email || '').toLowerCase() !== ADMIN_EMAIL) {
+      return false;
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function isValidImageBuffer(buf, mimeType) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12 || buf.length > MAX_UPLOAD_BYTES) return false;
+  if (mimeType === 'image/jpeg') {
+    return buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF;
+  }
+  if (mimeType === 'image/png') {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47;
+  }
+  if (mimeType === 'image/gif') {
+    return buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38;
+  }
+  if (mimeType === 'image/webp') {
+    return buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  return false;
+}
+
+function resolveCanonicalUnitPrice(catalog, item) {
+  const product = catalog.find(p =>
+    (item.code && p.code === item.code) ||
+    (item.id && p.id === item.id) ||
+    (item.name && p.name && item.name.startsWith(p.name))
+  );
+  if (!product) return null;
+
+  let basePrice = Number(product.price) || 0;
+  let discPrice = Number(product.discount_price) || 0;
+
+  if (Array.isArray(product.colors) && item.name && item.name.includes('—')) {
+    const colorPart = item.name.split('—').slice(1).join('—').trim().toLowerCase();
+    const matchedColor = product.colors.find(c => (c.name || '').toLowerCase() === colorPart);
+    if (matchedColor) {
+      if (Number(matchedColor.price) > 0) basePrice = Number(matchedColor.price);
+      if (matchedColor.discount_price !== undefined) discPrice = Number(matchedColor.discount_price) || 0;
+    }
+  }
+
+  return (discPrice > 0 && discPrice < basePrice) ? discPrice : basePrice;
+}
 
 async function syncToSupabase(endpoint, method = 'GET', body = null) {
+  if (!SUPABASE_SERVICE_ROLE_KEY) return null;
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
       method,
@@ -42,6 +132,7 @@ async function syncToSupabase(endpoint, method = 'GET', body = null) {
 }
 
 async function uploadToSupabaseStorage(fileName, buffer, mimeType) {
+  if (!SUPABASE_SERVICE_ROLE_KEY) return null;
   try {
     const res = await fetch(`${SUPABASE_URL}/storage/v1/object/pleated-assets/${fileName}`, {
       method: 'POST',
@@ -79,10 +170,9 @@ if (!fs.existsSync(DATA_DIR)) {
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
 }
 
-// Helper: Authorize with Backblaze B2
 async function authorizeB2(keyId, appKey) {
-  if (!appKey) {
-    throw new Error('Backblaze B2 Application Key is required.');
+  if (!keyId || !appKey) {
+    throw new Error('Backblaze B2 Key ID and Application Key are required.');
   }
   const credentials = Buffer.from(`${keyId}:${appKey}`).toString('base64');
   const response = await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account', {
@@ -99,7 +189,6 @@ async function authorizeB2(keyId, appKey) {
   return await response.json();
 }
 
-// Helper: Upload a JSON document or file buffer to B2
 async function uploadToB2(authData, bucketId, fileName, buffer, mimeType) {
   const getUploadUrlRes = await fetch(`${authData.apiUrl}/b2api/v3/b2_get_upload_url`, {
     method: 'POST',
@@ -138,7 +227,6 @@ async function uploadToB2(authData, bucketId, fileName, buffer, mimeType) {
   return await uploadRes.json();
 }
 
-// Helper: Download a file from B2 by bucketName and fileName
 async function downloadFromB2(authData, bucketName, fileName) {
   const res = await fetch(`${authData.downloadUrl}/file/${bucketName}/${encodeURIComponent(fileName)}`, {
     headers: {
@@ -153,32 +241,40 @@ async function downloadFromB2(authData, bucketName, fileName) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   const { action } = req.query;
-  const keyId = req.query.keyId || req.body?.keyId || B2_KEY_ID;
-  const appKey = req.query.appKey || req.body?.appKey || process.env.B2_APPLICATION_KEY || '';
-  const bucketId = req.query.bucketId || req.body?.bucketId || B2_BUCKET_ID;
-  const bucketName = req.query.bucketName || req.body?.bucketName || B2_DEFAULT_BUCKET_NAME;
+  const keyId = req.body?.keyId || B2_KEY_ID;
+  const appKey = req.body?.appKey || process.env.B2_APPLICATION_KEY || '';
+  const bucketId = req.body?.bucketId || B2_BUCKET_ID;
+  const bucketName = req.body?.bucketName || B2_DEFAULT_BUCKET_NAME;
+
+  const ADMIN_ACTIONS = new Set([
+    'test', 'status', 'save-products', 'get-orders',
+    'update-order-status', 'delete-order', 'upload', 'list', 'delete'
+  ]);
+
+  if (ADMIN_ACTIONS.has(action)) {
+    const isAdmin = await verifyAdminRequest(req);
+    if (!isAdmin) {
+      return res.status(401).json({ error: 'Unauthorized: valid admin session required.' });
+    }
+  }
 
   try {
     // ----------------------------------------------------
-    // ACTION: Status / Test Connection
+    // ACTION: Status / Test Connection (Admin Only)
     // ----------------------------------------------------
     if (action === 'test' || (req.method === 'GET' && action === 'status')) {
-      if (!appKey) {
+      if (!appKey || !keyId) {
         return res.status(200).json({
           connected: false,
           endpoint: B2_ENDPOINT,
-          bucketId: B2_BUCKET_ID,
-          keyId: B2_KEY_ID,
-          message: 'Backblaze B2 Key ID active. Enter your secret Application Key to connect cloud sync.',
+          message: 'Backblaze B2 credentials are not configured.',
         });
       }
 
@@ -186,8 +282,6 @@ export default async function handler(req, res) {
       return res.status(200).json({
         connected: true,
         endpoint: B2_ENDPOINT,
-        bucketId,
-        keyId,
         apiUrl: authData.apiUrl,
         downloadUrl: authData.downloadUrl,
         message: 'Backblaze B2 Cloud Connected Successfully!',
@@ -195,52 +289,30 @@ export default async function handler(req, res) {
     }
 
     // ----------------------------------------------------
-    // ACTION: Get Products (Supabase CDN + B2 + Local Disk Fallback)
+    // ACTION: Get Products (Public Catalog Read)
     // ----------------------------------------------------
     if (action === 'get-products') {
       let products = null;
 
-      // 1. Try Supabase Storage CDN (Primary High-Speed Global Cache)
       try {
         const sbData = await getFromSupabaseStorage('products.json');
-        if (Array.isArray(sbData) && sbData.length > 0) {
-          products = sbData;
-        }
+        if (Array.isArray(sbData) && sbData.length > 0) products = sbData;
       } catch (e) {}
 
-      // 2. Try Supabase PostgREST Table
       if (!products) {
         try {
           const sbRes = await syncToSupabase('products?select=*');
           if (sbRes && sbRes.ok) {
             const sbTable = await sbRes.json();
-            if (Array.isArray(sbTable) && sbTable.length > 0) {
-              products = sbTable;
-            }
+            if (Array.isArray(sbTable) && sbTable.length > 0) products = sbTable;
           }
         } catch (e) {}
       }
 
-      // 3. Try Backblaze B2 bucket
-      if (!products && appKey) {
-        try {
-          const authData = await authorizeB2(keyId, appKey);
-          const dlRes = await downloadFromB2(authData, bucketName, 'products.json');
-          if (dlRes) {
-            products = await dlRes.json();
-          }
-        } catch (e) {
-          console.warn('B2 cloud read notice for products.json:', e.message);
-        }
-      }
-
-      // 4. Local disk fallback
       if (!products) {
         const localPath = path.join(DATA_DIR, 'products.json');
         if (fs.existsSync(localPath)) {
-          try {
-            products = JSON.parse(fs.readFileSync(localPath, 'utf8'));
-          } catch (e) {}
+          try { products = JSON.parse(fs.readFileSync(localPath, 'utf8')); } catch (e) {}
         }
       }
 
@@ -252,21 +324,19 @@ export default async function handler(req, res) {
     }
 
     // ----------------------------------------------------
-    // ACTION: Save Products (Supabase Storage + Database + B2 + Local Disk)
+    // ACTION: Save Products (Admin Only)
     // ----------------------------------------------------
     if (action === 'save-products') {
-      const { products } = req.body;
+      const { products } = req.body || {};
       if (!Array.isArray(products)) {
         return res.status(400).json({ error: 'products must be an array.' });
       }
 
-      // 1. Save to local disk cache
       try {
         const localPath = path.join(DATA_DIR, 'products.json');
         fs.writeFileSync(localPath, JSON.stringify(products, null, 2), 'utf8');
       } catch (e) {}
 
-      // 2. Sync to Supabase Storage CDN (Instant Global Persistence)
       let supabaseStorageSynced = false;
       try {
         const jsonBuffer = Buffer.from(JSON.stringify(products, null, 2), 'utf8');
@@ -274,32 +344,28 @@ export default async function handler(req, res) {
         if (sbUrl) supabaseStorageSynced = true;
       } catch (e) {}
 
-      // 3. Upsert to Supabase PostgREST Table (if schema exists)
       try {
         const cleanForDB = products.map(p => ({
-          id: p.id || `prod_${Date.now()}`,
-          code: p.code || 'N/A',
-          name: p.name || 'Untitled',
-          category: p.category || 'Archival',
+          id: String(p.id || `prod_${Date.now()}`),
+          code: String(p.code || 'N/A'),
+          name: String(p.name || 'Untitled'),
+          category: String(p.category || 'Archival'),
           price: Number(p.price) || 0,
           img: typeof p.img === 'string' ? p.img : JSON.stringify(p.images || []),
-          description: p.description || '',
+          description: String(p.description || ''),
           details: typeof p.details === 'string' ? p.details : JSON.stringify(p.details || {})
         }));
         await syncToSupabase('products', 'POST', cleanForDB);
       } catch (e) {}
 
-      // 4. Upload to Backblaze B2 bucket
       let b2Success = false;
-      if (appKey) {
+      if (appKey && keyId && bucketId) {
         try {
           const authData = await authorizeB2(keyId, appKey);
           const buffer = Buffer.from(JSON.stringify(products, null, 2), 'utf8');
           await uploadToB2(authData, bucketId, 'products.json', buffer, 'application/json');
           b2Success = true;
-        } catch (e) {
-          console.warn('B2 save-products upload notice:', e.message);
-        }
+        } catch (e) {}
       }
 
       return res.status(200).json({
@@ -311,44 +377,26 @@ export default async function handler(req, res) {
     }
 
     // ----------------------------------------------------
-    // ACTION: Get Orders (Supabase + B2 + Local Disk)
+    // ACTION: Get Orders (Admin Only)
     // ----------------------------------------------------
     if (action === 'get-orders') {
       let orders = null;
 
-      // 1. Try Supabase PostgREST table
       try {
         const sbRes = await syncToSupabase('orders?select=*&order=created_at.desc');
         if (sbRes && sbRes.ok) {
           const sbOrders = await sbRes.json();
-          if (Array.isArray(sbOrders) && sbOrders.length > 0) {
-            orders = sbOrders;
-          }
+          if (Array.isArray(sbOrders) && sbOrders.length > 0) orders = sbOrders;
         }
       } catch (e) {}
 
-      // 2. Try Supabase Storage CDN
       if (!orders) {
         try {
           const sbData = await getFromSupabaseStorage('orders.json');
-          if (Array.isArray(sbData) && sbData.length > 0) {
-            orders = sbData;
-          }
+          if (Array.isArray(sbData) && sbData.length > 0) orders = sbData;
         } catch (e) {}
       }
 
-      // 3. Try B2
-      if (!orders && appKey) {
-        try {
-          const authData = await authorizeB2(keyId, appKey);
-          const dlRes = await downloadFromB2(authData, bucketName, 'orders.json');
-          if (dlRes) {
-            orders = await dlRes.json();
-          }
-        } catch (e) {}
-      }
-
-      // 4. Local disk fallback
       if (!orders) {
         const localPath = path.join(DATA_DIR, 'orders.json');
         if (fs.existsSync(localPath)) {
@@ -364,81 +412,201 @@ export default async function handler(req, res) {
     }
 
     // ----------------------------------------------------
-    // ACTION: Save Order (Supabase + B2 + Local Disk)
+    // ACTION: Update Order Status (Admin Only)
     // ----------------------------------------------------
-    if (action === 'save-order') {
-      const { order } = req.body;
-      if (!order || !order.order_code) {
-        return res.status(400).json({ error: 'Valid order object required.' });
+    if (action === 'update-order-status') {
+      const { id, order_code, status } = req.body || {};
+      const ALLOWED_STATUSES = new Set(['pending_cod', 'pending_payment', 'paid', 'shipped', 'cancelled']);
+      if (!ALLOWED_STATUSES.has(String(status || ''))) {
+        return res.status(400).json({ error: 'Invalid order status.' });
       }
-
-      // 1. Sync to Supabase PostgREST table
-      try {
-        await syncToSupabase('orders', 'POST', [{
-          id: order.id || order.order_code,
-          order_code: order.order_code,
-          customer_name: order.customer_name,
-          customer_phone: order.customer_phone,
-          customer_email: order.customer_email,
-          total_amount: order.total_amount,
-          status: order.status || 'pending',
-          shipping_address: order.shipping_address
-        }]);
-      } catch (e) {}
-
-      // 2. Save to local disk cache
-      let orders = [];
-      const localPath = path.join(DATA_DIR, 'orders.json');
-      if (fs.existsSync(localPath)) {
-        try { orders = JSON.parse(fs.readFileSync(localPath, 'utf8')); } catch (e) {}
+      if (id) {
+        await syncToSupabase(`orders?id=eq.${encodeURIComponent(id)}`, 'PATCH', { status });
       }
-      orders.unshift(order);
-      try {
-        fs.writeFileSync(localPath, JSON.stringify(orders, null, 2), 'utf8');
-      } catch (e) {}
-
-      // 3. Sync to Supabase Storage
-      try {
-        const buffer = Buffer.from(JSON.stringify(orders, null, 2), 'utf8');
-        await uploadToSupabaseStorage('orders.json', buffer, 'application/json');
-      } catch (e) {}
-
-      // 4. Sync to B2
-      if (appKey) {
-        try {
-          const authData = await authorizeB2(keyId, appKey);
-          const buffer = Buffer.from(JSON.stringify(orders, null, 2), 'utf8');
-          await uploadToB2(authData, bucketId, 'orders.json', buffer, 'application/json');
-        } catch (e) {}
+      if (order_code) {
+        await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}`, 'PATCH', { status });
       }
-
-      return res.status(200).json({ success: true, order_code: order.order_code });
+      return res.status(200).json({ success: true });
     }
 
     // ----------------------------------------------------
-    // ACTION: Upload File / Image (Supabase CDN + B2)
+    // ACTION: Delete Order (Admin Only)
+    // ----------------------------------------------------
+    if (action === 'delete-order') {
+      const { id, order_code } = req.body || {};
+      if (id) {
+        await syncToSupabase(`orders?id=eq.${encodeURIComponent(id)}`, 'DELETE');
+      }
+      if (order_code) {
+        await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}`, 'DELETE');
+      }
+      return res.status(200).json({ success: true });
+    }
+
+    // ----------------------------------------------------
+    // ACTION: Track Order (Public, requires order_code + phone_last4)
+    // ----------------------------------------------------
+    if (action === 'track-order') {
+      const code = String(req.query.order_code || req.body?.order_code || '').trim().toUpperCase();
+      const phoneLast4 = String(req.query.phone_last4 || req.body?.phone_last4 || '').replace(/\D/g, '').slice(-4);
+      if (!/^ORD-[A-Z0-9]{4,16}$/.test(code) || phoneLast4.length !== 4) {
+        return res.status(400).json({ error: 'Valid order code and last 4 digits of phone number are required.' });
+      }
+
+      const sbRes = await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(code)}&select=order_code,customer_name,customer_phone,total_amount,status,shipping_address,created_at&limit=1`);
+      if (!sbRes || !sbRes.ok) {
+        return res.status(404).json({ error: 'Order not found.' });
+      }
+      const rows = await sbRes.json();
+      const order = Array.isArray(rows) ? rows[0] : null;
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found.' });
+      }
+
+      const storedPhone = String(order.customer_phone || order.shipping_address?.phone || '').replace(/\D/g, '');
+      if (!storedPhone.endsWith(phoneLast4)) {
+        return res.status(403).json({ error: 'Verification failed: phone digits do not match.' });
+      }
+
+      const firstName = String(order.customer_name || 'Client').split(' ')[0];
+      const items = Array.isArray(order.shipping_address?.items) ? order.shipping_address.items : [];
+      return res.status(200).json({
+        order: {
+          order_code: order.order_code,
+          first_name: firstName,
+          status: order.status,
+          total_amount: order.total_amount,
+          items,
+          created_at: order.created_at
+        }
+      });
+    }
+
+    // ----------------------------------------------------
+    // ACTION: Save Order (Public Checkout — Server-Computed Total & Status)
+    // ----------------------------------------------------
+    if (action === 'save-order') {
+      const rawOrder = req.body?.order || {};
+      const orderCode = String(rawOrder.order_code || '').trim();
+      if (!/^[A-Za-z0-9_-]{4,32}$/.test(orderCode)) {
+        return res.status(400).json({ error: 'Valid order_code is required.' });
+      }
+
+      const ship = rawOrder.shipping_address || {};
+      const items = Array.isArray(ship.items) ? ship.items : [];
+      if (items.length === 0 || items.length > 50) {
+        return res.status(400).json({ error: 'At least one item is required.' });
+      }
+
+      const catalog = (await getFromSupabaseStorage('products.json')) || [];
+      let itemsTotal = 0;
+      const sanitizedItems = [];
+      for (const item of items) {
+        const qty = Number(item?.qty);
+        if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+          return res.status(400).json({ error: 'Invalid item quantity.' });
+        }
+        const unitPrice = resolveCanonicalUnitPrice(catalog, item);
+        if (unitPrice === null || unitPrice <= 0) {
+          return res.status(400).json({ error: 'Unrecognized product in order.' });
+        }
+        itemsTotal += unitPrice * qty;
+        sanitizedItems.push({
+          name: String(item.name || '').slice(0, 120),
+          code: String(item.code || '').slice(0, 40),
+          size: String(item.size || 'M').slice(0, 16),
+          qty,
+          price: unitPrice
+        });
+      }
+
+      const payMethod = ship.payment_method === 'zinipay' ? 'zinipay' : 'cod';
+      const deliveryCharge = Number(ship.delivery_charge) === 120 ? 120 : 80;
+      const totalAmount = Math.max(1, Math.round(itemsTotal + deliveryCharge));
+      const forcedStatus = payMethod === 'zinipay' ? 'pending_payment' : 'pending_cod';
+
+      const cleanOrder = {
+        id: orderCode,
+        order_code: orderCode,
+        customer_name: String(rawOrder.customer_name || ship.name || '').trim().slice(0, 80),
+        customer_phone: String(rawOrder.customer_phone || ship.phone || '').trim().slice(0, 24),
+        customer_email: String(rawOrder.customer_email || '').trim().slice(0, 254),
+        total_amount: totalAmount,
+        status: forcedStatus,
+        shipping_address: {
+          order_code: orderCode,
+          name: String(ship.name || rawOrder.customer_name || '').trim().slice(0, 80),
+          phone: String(ship.phone || rawOrder.customer_phone || '').trim().slice(0, 24),
+          alt_phone: String(ship.alt_phone || '').trim().slice(0, 24),
+          address: String(ship.address || '').trim().slice(0, 300),
+          order_notes: String(ship.order_notes || '').trim().slice(0, 300),
+          items: sanitizedItems,
+          payment_method: payMethod,
+          delivery_charge: deliveryCharge
+        },
+        created_at: new Date().toISOString()
+      };
+
+      await syncToSupabase('orders', 'POST', [cleanOrder]);
+
+      const tgToken = process.env.TELEGRAM_BOT_TOKEN || '';
+      const tgChat = process.env.TELEGRAM_CHAT_ID || '';
+      if (tgToken && tgChat) {
+        try {
+          const itemsList = sanitizedItems.map(i => `• ${i.name} (${i.code}) [Size: ${i.size}] x${i.qty}`).join('\n');
+          const tgMsg =
+            `🚨 *NEW ORDER CREATED — PLEATED*\n\n` +
+            `🧾 Invoice: \`${orderCode}\`\n` +
+            `👤 Customer: ${cleanOrder.customer_name}\n` +
+            `📞 Phone: ${cleanOrder.customer_phone}${cleanOrder.shipping_address.alt_phone ? ' / Alt: ' + cleanOrder.shipping_address.alt_phone : ''}\n` +
+            `📍 Address: ${cleanOrder.shipping_address.address}\n` +
+            `💳 *Payment Method:* ${payMethod.toUpperCase()}\n` +
+            `🚚 *Delivery Fee:* ৳${deliveryCharge}\n` +
+            `📌 *Status:* ${payMethod === 'zinipay' ? 'Redirecting to Gateway...' : 'Cash on Delivery (Pending)'}\n\n` +
+            `📦 *Items Ordered:*\n${itemsList}\n\n` +
+            `💰 *Total Amount:* ৳${totalAmount.toLocaleString()}`;
+
+          fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: tgChat, text: tgMsg, parse_mode: 'Markdown' })
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
+      return res.status(200).json({ success: true, order_code: orderCode, total_amount: totalAmount, status: forcedStatus });
+    }
+
+    // ----------------------------------------------------
+    // ACTION: Upload Image File (Admin Only, MIME + Magic-Byte Validated)
     // ----------------------------------------------------
     if (action === 'upload') {
-      const { fileName, fileData, mimeType } = req.body;
-      if (!fileData) {
+      const { fileName, fileData, mimeType } = req.body || {};
+      if (!fileData || typeof fileData !== 'string') {
         return res.status(400).json({ error: 'fileData (base64 string) is required.' });
+      }
+
+      const cleanMime = String(mimeType || 'image/jpeg').toLowerCase();
+      if (!ALLOWED_IMAGE_MIMES.has(cleanMime)) {
+        return res.status(400).json({ error: 'Unsupported file type. Only JPEG, PNG, WEBP, and GIF images are allowed.' });
       }
 
       const cleanBase64 = fileData.replace(/^data:[^;]+;base64,/, '');
       const buffer = Buffer.from(cleanBase64, 'base64');
-      const safeName = (fileName || ('pleated_' + Date.now())).replace(/[^a-zA-Z0-9._-]/g, '_');
-      const cleanMime = mimeType || 'image/jpeg';
+      if (!isValidImageBuffer(buffer, cleanMime)) {
+        return res.status(400).json({ error: 'Invalid or oversized image file (max 5 MB).' });
+      }
 
-      // 1. Upload to Supabase Storage CDN (Primary High-Speed Global Image Delivery)
+      const safeName = (fileName || ('pleated_' + Date.now() + '.jpg')).replace(/[^a-zA-Z0-9._-]/g, '_');
+
       let supabasePublicUrl = null;
       try {
         supabasePublicUrl = await uploadToSupabaseStorage(safeName, buffer, cleanMime);
       } catch (e) {}
 
-      // 2. Upload to Backblaze B2 (if configured)
       let b2Url = null;
       let b2S3Url = null;
-      if (appKey) {
+      if (appKey && keyId && bucketId) {
         try {
           const authData = await authorizeB2(keyId, appKey);
           const uploadResult = await uploadToB2(authData, bucketId, safeName, buffer, cleanMime);
@@ -447,7 +615,10 @@ export default async function handler(req, res) {
         } catch (e) {}
       }
 
-      const finalPublicUrl = supabasePublicUrl || b2Url || b2S3Url || fileData;
+      const finalPublicUrl = supabasePublicUrl || b2Url || b2S3Url;
+      if (!finalPublicUrl) {
+        return res.status(502).json({ error: 'Cloud upload failed.' });
+      }
 
       return res.status(200).json({
         success: true,
@@ -460,13 +631,13 @@ export default async function handler(req, res) {
     }
 
     // ----------------------------------------------------
-    // ACTION: List Files
+    // ACTION: List Files (Admin Only)
     // ----------------------------------------------------
     if (action === 'list') {
-      if (!appKey) {
+      if (!appKey || !keyId || !bucketId) {
         return res.status(200).json({
           files: [],
-          warning: 'Please configure Backblaze B2 Application Key in Admin Ledger.',
+          warning: 'Backblaze B2 credentials are not configured.',
         });
       }
 
@@ -499,12 +670,12 @@ export default async function handler(req, res) {
     }
 
     // ----------------------------------------------------
-    // ACTION: Delete File
+    // ACTION: Delete File (Admin Only)
     // ----------------------------------------------------
     if (action === 'delete') {
-      const { fileId, fileName } = req.body;
-      if (!fileId || !fileName || !appKey) {
-        return res.status(400).json({ error: 'fileId, fileName and appKey required' });
+      const { fileId, fileName } = req.body || {};
+      if (!fileId || !fileName || !appKey || !keyId) {
+        return res.status(400).json({ error: 'fileId, fileName and B2 credentials required' });
       }
 
       const authData = await authorizeB2(keyId, appKey);
@@ -528,6 +699,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Unknown action requested.' });
   } catch (error) {
     console.error('B2 API Error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Internal server error.' });
   }
 }

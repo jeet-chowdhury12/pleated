@@ -53,8 +53,9 @@
   </p>
 
   <form onsubmit="event.preventDefault(); lookupOrderStatus();" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px;">
-    <input type="text" id="trackOrderInput" placeholder="ORD-XXXXXX" required style="flex:1; min-width:220px; padding:14px 16px; border:1px solid var(--line-strong); background:#FAF8F3; font-family:var(--mono); font-size:14px; color:var(--espresso); text-transform:uppercase;">
-    <button type="submit" id="trackSearchBtn" class="btn-stamp" style="padding:14px 28px;">Locate Order →</button>
+    <input type="text" id="trackOrderInput" placeholder="ORD-XXXXXXXX" required style="flex:1 1 200px; min-height:48px; padding:14px 16px; border:1px solid var(--line-strong); background:#FAF8F3; font-family:var(--mono); font-size:16px; color:var(--espresso); text-transform:uppercase;">
+    <input type="text" id="trackPhoneInput" inputmode="numeric" placeholder="Phone Last 4 Digits" maxlength="4" pattern="\d{4}" required style="flex:1 1 150px; min-height:48px; padding:14px 16px; border:1px solid var(--line-strong); background:#FAF8F3; font-family:var(--mono); font-size:16px; color:var(--espresso);">
+    <button type="submit" id="trackSearchBtn" class="btn-stamp" style="flex:1 1 160px; min-height:48px; padding:14px 28px;">Locate Order →</button>
   </form>
 
   <div id="trackResultBox"></div>
@@ -90,10 +91,12 @@
 <script src="script.js?v=29"></script>
 <script>
   async function lookupOrderStatus() {
+    const esc = window.escapeHTML || (s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     const rawCode = (document.getElementById('trackOrderInput')?.value || '').trim().toUpperCase();
+    const phoneLast4 = (document.getElementById('trackPhoneInput')?.value || '').replace(/\D/g, '').slice(-4);
     const box = document.getElementById('trackResultBox');
     const btn = document.getElementById('trackSearchBtn');
-    if (!rawCode || !box) return;
+    if (!rawCode || phoneLast4.length !== 4 || !box) return;
 
     btn.disabled = true;
     btn.textContent = 'Searching...';
@@ -101,21 +104,22 @@
 
     let order = null;
 
-    if (window.pleatedSupabase) {
-      try {
-        const { data } = await window.pleatedSupabase
-          .from('orders')
-          .select('order_code, customer_name, total_amount, status, shipping_address, created_at')
-          .eq('order_code', rawCode)
-          .limit(1);
-        if (data && data.length > 0) order = data[0];
-      } catch(e) {}
-    }
+    try {
+      const apiRes = await fetch(`/api/b2-storage?action=track-order&order_code=${encodeURIComponent(rawCode)}&phone_last4=${encodeURIComponent(phoneLast4)}`);
+      if (apiRes.ok) {
+        const data = await apiRes.json();
+        if (data && data.order) order = data.order;
+      }
+    } catch(e) {}
 
     if (!order) {
       try {
         const local = JSON.parse(localStorage.getItem('pleated_orders_v1') || '[]');
-        order = local.find(o => (o.order_code || o.id || '').toUpperCase() === rawCode) || null;
+        const found = local.find(o => (o.order_code || o.id || '').toUpperCase() === rawCode) || null;
+        if (found) {
+          const digits = String(found.customer_phone || found.shipping_address?.phone || '').replace(/\D/g, '');
+          if (digits.endsWith(phoneLast4)) order = found;
+        }
       } catch(e) {}
     }
 
@@ -125,7 +129,7 @@
     if (!order) {
       box.innerHTML = `
         <div style="padding:28px; border:1px solid var(--line-strong); background:#FAF8F3; font-family:var(--mono); font-size:13px; color:var(--walnut);">
-          No dispatch record found for <strong>${rawCode}</strong>. Please verify your invoice code or contact our Atelier Concierge.
+          No verified dispatch record found for <strong>${esc(rawCode)}</strong>. Please verify your invoice code and last 4 phone digits.
         </div>
       `;
       return;
@@ -136,25 +140,25 @@
     const isShipped = statusStr === 'shipped';
     let ship = order.shipping_address || {};
     if (typeof ship === 'string') { try { ship = JSON.parse(ship); } catch(e) { ship = {}; } }
-    const items = Array.isArray(ship.items) ? ship.items : [];
-    const firstName = (order.customer_name || ship.name || 'Valued Client').split(' ')[0];
+    const items = Array.isArray(order.items) ? order.items : (Array.isArray(ship.items) ? ship.items : []);
+    const firstName = String(order.first_name || order.customer_name || ship.name || 'Valued Client').split(' ')[0];
 
     box.innerHTML = `
       <div style="border:1px solid var(--camel); background:#FAF8F3; padding:28px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px;">
           <div>
-            <div class="eyebrow" style="margin-bottom:4px;">Invoice ${order.order_code}</div>
-            <h2 style="font-family:var(--display); font-size:28px; font-weight:600; margin:0; color:var(--espresso);">Order for ${firstName}</h2>
+            <div class="eyebrow" style="margin-bottom:4px;">Invoice ${esc(order.order_code)}</div>
+            <h2 style="font-family:var(--display); font-size:28px; font-weight:600; margin:0; color:var(--espresso);">Order for ${esc(firstName)}</h2>
           </div>
           <div style="font-family:var(--mono); font-size:11px; padding:6px 12px; background:var(--espresso); color:var(--ivory); letter-spacing:0.12em; text-transform:uppercase;">
-            ${statusStr.replace('_', ' ')}
+            ${esc(statusStr.replace(/_/g, ' '))}
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:24px; font-family:var(--mono); font-size:11px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:10px; margin-bottom:24px; font-family:var(--mono); font-size:11px;">
           <div style="padding:12px; border:1px solid var(--espresso); background:var(--espresso); color:var(--ivory);">
             <div>01. Logged</div>
-            <div style="opacity:0.75; margin-top:4px;">${new Date(order.created_at || Date.now()).toLocaleDateString()}</div>
+            <div style="opacity:0.75; margin-top:4px;">${esc(new Date(order.created_at || Date.now()).toLocaleDateString())}</div>
           </div>
           <div style="padding:12px; border:1px solid ${isPaid ? 'var(--espresso)' : 'var(--line)'}; background:${isPaid ? 'var(--espresso)' : 'transparent'}; color:${isPaid ? 'var(--ivory)' : 'var(--stone)'};">
             <div>02. Confirmed</div>
@@ -169,8 +173,8 @@
         <div style="font-family:var(--mono); font-size:12px; margin-bottom:16px;">
           ${items.map(i => `
             <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line);">
-              <span>${i.name} (${i.code || 'N/A'}) · Size ${i.size || 'M'} × ${i.qty || 1}</span>
-              <span>৳${((Number(i.price) || 0) * (i.qty || 1)).toLocaleString()}</span>
+              <span>${esc(i.name)} (${esc(i.code || 'N/A')}) · Size ${esc(i.size || 'M')} × ${Math.max(1, Math.floor(Number(i.qty) || 1))}</span>
+              <span>৳${((Number(i.price) || 0) * Math.max(1, Math.floor(Number(i.qty) || 1))).toLocaleString()}</span>
             </div>
           `).join('')}
         </div>

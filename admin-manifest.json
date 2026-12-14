@@ -1,0 +1,19 @@
+{
+  "name": "PLEATED Admin Ledger",
+  "short_name": "PLEATED Admin",
+  "description": "PLEATED Archive & Order Management SaaS Ledger",
+  "start_url": "/admin.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#18181b",
+  "icons": [
+    {
+      "src": "/admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

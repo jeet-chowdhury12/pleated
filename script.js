@@ -1,18 +1,23 @@
 const PLEATED_CONFIG = {
   SUPABASE_URL: 'https://occlbnyyhnrslteklqgm.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_WlFfr1KGXVbzYaG-aZatUQ_sqFp55Ny',
-  B2_BUCKET_ID: '8a49fb803b77d6e7af1a041a',
-  B2_ENDPOINT: 's3.us-east-005.backblazeb2.com',
-  B2_KEY_ID: 'a9b0b767fa4a',
-  TELEGRAM_BOT_TOKEN: '8801570799:AAHFHcz921ln1pB6zbOmBSsM0WBpOJGvj0E',
-  TELEGRAM_CHAT_ID: '1873398489',
-  INSTAGRAM_URL: 'https://instagram.com/pleated.store'
+  INSTAGRAM_URL: 'https://www.instagram.com/pleated.bangladesh?dmpr=MTBtOTFudngwZ2VzaQ=='
 };
 
-// Seamless Supabase Database Client Initialization
+window.escapeHTML = function(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+// Seamless Supabase Database Client Initialization (Pinned Version)
 if (typeof document !== 'undefined' && !window.pleatedSupabase) {
   const sbScript = document.createElement('script');
-  sbScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  sbScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4";
+  sbScript.crossOrigin = "anonymous";
   sbScript.onload = () => {
     try {
       if (window.supabase) {
@@ -419,18 +424,6 @@ window.addEventListener('DOMContentLoaded', async () => {
       let orders = JSON.parse(localStorage.getItem('pleated_orders_v1') || '[]');
       const idx = orders.findIndex(o => o.order_code === orderCode);
       let matchedOrder = idx !== -1 ? orders[idx] : null;
-      if (idx !== -1) {
-        orders[idx].status = 'paid';
-        localStorage.setItem('pleated_orders_v1', JSON.stringify(orders));
-        if (window.PleatedVault) {
-          window.PleatedVault.set('pleated_orders_v1', orders);
-        }
-      }
-      if (window.pleatedSupabase && orderCode) {
-        window.pleatedSupabase.from('orders').update({ status: 'paid' }).eq('order_code', orderCode).catch(() => {});
-      }
-
-      sendTelegramOrderAlert(`✅ *PAYMENT CONFIRMED — ZINIPAY*\n\n🧾 Invoice: \`${orderCode}\`\n💳 Status: *PAID SUCCESSFULLY*`);
       window.history.replaceState({}, document.title, window.location.pathname);
 
       if (matchedOrder) {
@@ -440,7 +433,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           order_code: orderCode || 'ORD-VERIFIED',
           customer_name: 'Valued Client',
           customer_phone: 'Verified via ZiniPay',
-          status: 'paid',
+          status: 'pending_verification',
           total_amount: 0,
           shipping_address: { payment_method: 'zinipay', items: [] },
           created_at: new Date().toISOString()
@@ -450,7 +443,6 @@ window.addEventListener('DOMContentLoaded', async () => {
       return;
     } else {
       alert(`Payment cancelled or unpaid for order ${orderCode}.`);
-      sendTelegramOrderAlert(`❌ *PAYMENT UNPAID / CANCELLED — ZINIPAY*\n\n🧾 Invoice: \`${orderCode}\`\n💳 Status: *NOT PAID*`);
     }
     window.history.replaceState({}, document.title, window.location.pathname);
   }
@@ -477,10 +469,16 @@ const header = document.getElementById('siteHeader');
 function updateHeaderTransparency() {
   if (!header) return;
   const y = window.scrollY || 0;
-  const ratio = Math.min(1, y / 220);
-  header.style.background = `rgba(245, 241, 232, ${(ratio * 0.96).toFixed(3)})`;
-  header.style.backdropFilter = `blur(${(ratio * 12).toFixed(1)}px)`;
-  header.style.webkitBackdropFilter = `blur(${(ratio * 12).toFixed(1)}px)`;
+  const ratio = Math.min(1, y / 200);
+  if (ratio <= 0.02) {
+    header.style.background = 'linear-gradient(to bottom, rgba(245, 241, 232, 0.84) 0%, rgba(245, 241, 232, 0.35) 70%, rgba(245, 241, 232, 0) 100%)';
+    header.style.backdropFilter = 'blur(2px)';
+    header.style.webkitBackdropFilter = 'blur(2px)';
+  } else {
+    header.style.background = `rgba(245, 241, 232, ${(0.35 + ratio * 0.61).toFixed(3)})`;
+    header.style.backdropFilter = `blur(${(2 + ratio * 10).toFixed(1)}px)`;
+    header.style.webkitBackdropFilter = `blur(${(2 + ratio * 10).toFixed(1)}px)`;
+  }
   header.style.borderBottomColor = `rgba(133, 116, 109, ${(ratio * 0.24).toFixed(3)})`;
   if (y > 40) header.classList.add('scrolled');
   else header.classList.remove('scrolled');
@@ -642,18 +640,18 @@ function updateCartUI() {
   drawerBody.innerHTML = cart.map(item => `
     <div class="cart-line" style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px dashed var(--line);">
       <div>
-        <div class="ln-name" style="font-weight:600;">${item.name}</div>
+        <div class="ln-name" style="font-weight:600;">${window.escapeHTML(item.name)}</div>
         <div class="ln-sub" style="color:var(--ink-soft); font-size:10.5px; margin-top:2px;">
-          ${item.code} • <span style="background:var(--rust); color:#fff; padding:1px 4px; font-weight:700; border-radius:2px;">Size: ${item.size || 'M'}</span>
+          ${window.escapeHTML(item.code)} • <span style="background:var(--rust); color:#fff; padding:1px 4px; font-weight:700; border-radius:2px;">Size: ${window.escapeHTML(item.size || 'M')}</span>
         </div>
         <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
-          <button onclick="decreaseQty('${item.code}', '${item.size}')" style="background:none; border:1px solid var(--ink); padding:2px 8px; cursor:pointer;">−</button>
-          <span style="font-size:12px; font-weight:600;">${item.qty}</span>
-          <button onclick="increaseQty('${item.code}', '${item.size}')" style="background:none; border:1px solid var(--ink); padding:2px 8px; cursor:pointer;">+</button>
-          <button class="ln-remove" onclick="removeFromSlip('${item.code}', '${item.size}')" style="background:none; border:none; color:var(--rust); font-size:11px; text-decoration:underline; cursor:pointer; margin-left:8px;">Remove</button>
+          <button onclick="decreaseQty('${window.escapeHTML(item.code)}', '${window.escapeHTML(item.size)}')" style="background:none; border:1px solid var(--ink); padding:2px 8px; cursor:pointer;">−</button>
+          <span style="font-size:12px; font-weight:600;">${Math.max(1, Math.floor(Number(item.qty) || 1))}</span>
+          <button onclick="increaseQty('${window.escapeHTML(item.code)}', '${window.escapeHTML(item.size)}')" style="background:none; border:1px solid var(--ink); padding:2px 8px; cursor:pointer;">+</button>
+          <button class="ln-remove" onclick="removeFromSlip('${window.escapeHTML(item.code)}', '${window.escapeHTML(item.size)}')" style="background:none; border:none; color:var(--rust); font-size:11px; text-decoration:underline; cursor:pointer; margin-left:8px;">Remove</button>
         </div>
       </div>
-      <div style="font-weight:600;">৳${(item.price * item.qty).toLocaleString()}</div>
+      <div style="font-weight:600;">৳${((Number(item.price) || 0) * Math.max(1, Math.floor(Number(item.qty) || 1))).toLocaleString()}</div>
     </div>
   `).join('');
 
@@ -717,11 +715,15 @@ window.submitCheckoutOrder = async function(opts) {
   const phone = cleanPhoneDigits.length >= 7 ? cleanPhoneDigits : (rawPhone || '01700000000');
   const altPhone = rawAltPhone.replace(/[^\d+]/g, '');
   const address = rawAddress.substring(0, 200);
-  const orderCode = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
+  const randBytes = new Uint8Array(5);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(randBytes);
+  }
+  const orderCode = 'ORD-' + Array.from(randBytes).map(b => b.toString(36).toUpperCase().padStart(2, '0')).join('').slice(0, 8);
 
   // Strict email validation matching ZiniPay validation requirements
   const strictEmailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  const isStrictEmail = rawEmail && strictEmailRegex.test(rawEmail) && !rawEmail.includes('..');
+  const isStrictEmail = rawEmail && rawEmail.length <= 254 && strictEmailRegex.test(rawEmail) && !rawEmail.includes('..');
   const email = isStrictEmail
     ? rawEmail
     : 'order.' + orderCode.toLowerCase().replace(/[^a-z0-9]/g, '') + '@pleated.store';
@@ -731,10 +733,13 @@ window.submitCheckoutOrder = async function(opts) {
     submitBtn.textContent = payMethod === 'zinipay' ? 'Redirecting to Payment...' : 'Placing Order...';
   }
 
-  const itemsTotal = cart.reduce((sum, item) => {
+  const sanitizedCart = cart.map(item => ({
+    ...item,
+    qty: Math.max(1, Math.min(50, Math.floor(Number(item.qty) || 1)))
+  }));
+  const itemsTotal = sanitizedCart.reduce((sum, item) => {
     const p = Number(item.price) || 0;
-    const q = Number(item.qty) || 1;
-    return sum + (p * q);
+    return sum + (p * item.qty);
   }, 0);
   const totalAmount = Math.max(1, Math.round(Number(itemsTotal + shippingFee) || 80));
   const isZini = payMethod === 'zinipay';
@@ -771,73 +776,32 @@ window.submitCheckoutOrder = async function(opts) {
       window.PleatedVault.set(LOCAL_ORDERS_KEY, localOrders);
     }
 
-    // Cloud sync to Supabase & Backblaze B2 backend
-    fetch('/api/b2-storage?action=save-order', {
+    // Server-side order creation & Telegram notification via /api/b2-storage
+    const saveRes = await fetch('/api/b2-storage?action=save-order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ order: { id: savedOrderId, ...orderPayload } })
-    }).catch(() => {});
+    }).catch(() => null);
 
-    // Direct sync to Supabase project
-    if (window.pleatedSupabase) {
-      window.pleatedSupabase.from('orders').insert([{
-        id: savedOrderId,
-        order_code: orderCode,
-        customer_name: name,
-        customer_phone: phone,
-        customer_email: email,
-        total_amount: totalAmount,
-        status: isZini ? 'pending_payment' : 'pending_cod',
-        shipping_address: orderPayload.shipping_address
-      }]).then(() => {}).catch(() => {});
-    }
-
-    // Instant Direct Telegram Notification to Admin
-    if (PLEATED_CONFIG.TELEGRAM_BOT_TOKEN && PLEATED_CONFIG.TELEGRAM_CHAT_ID) {
-      try {
-        const itemsList = cart.map(i => '• ' + i.name + ' (' + i.code + ') [Size: ' + (i.size || 'M') + '] x' + i.qty).join('\n');
-        const tgMsg =
-          '🚨 *NEW ORDER CREATED — PLEATED*\n\n' +
-          '🧾 Invoice: `' + orderCode + '`\n' +
-          '👤 Customer: ' + name + '\n' +
-          '📞 Phone: ' + phone + (altPhone ? ' / Alt: ' + altPhone : '') + '\n' +
-          '📍 Address: ' + address + '\n' +
-          (orderNotes ? '📝 Notes: ' + orderNotes + '\n' : '') + '\n' +
-          '💳 *Payment Method:* ' + payMethod.toUpperCase() + '\n' +
-          '🚚 *Delivery Fee:* ৳' + shippingFee + '\n' +
-          '📌 *Status:* ' + (isZini ? 'Redirecting to Gateway...' : 'Cash on Delivery (Pending)') + '\n\n' +
-          '📦 *Items Ordered:*\n' + itemsList + '\n\n' +
-          '💰 *Total Amount:* ৳' + totalAmount.toLocaleString();
-
-        fetch('https://api.telegram.org/bot' + PLEATED_CONFIG.TELEGRAM_BOT_TOKEN + '/sendMessage', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: PLEATED_CONFIG.TELEGRAM_CHAT_ID, text: tgMsg, parse_mode: 'Markdown' })
-        }).catch(() => {});
-      } catch (e) {}
+    if (saveRes && saveRes.ok) {
+      const saveData = await saveRes.json().catch(() => null);
+      if (saveData && saveData.total_amount) {
+        orderPayload.total_amount = saveData.total_amount;
+      }
     }
 
     if (isZini) {
-      const apiKey = "b01b1da82bd34e355e36f0421b5b3b72639fdc1bf18a7491";
-      const paymentPayload = {
-        amount: totalAmount,
-        order_code: orderCode,
-        cus_name: name || 'Valued Customer',
-        cus_email: email,
-        cus_phone: phone || '01700000000',
-        redirect_url: 'https://pleated.store/?payment=success&order=' + orderCode,
-        cancel_url: 'https://pleated.store/?payment=cancel&order=' + orderCode,
-        metadata: { order_code: orderCode }
-      };
-
-      const res = await fetch('https://api.zinipay.com/v1/payment/create?apikey=' + apiKey, {
-        method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + apiKey,
-          "zini-api-key": apiKey
-        },
-        body: JSON.stringify(paymentPayload)
+      const res = await fetch('/api/create-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          order_code: orderCode,
+          customer_name: name || 'Valued Customer',
+          customer_email: email,
+          customer_phone: phone || '01700000000',
+          items: sanitizedCart,
+          delivery_charge: shippingFee
+        })
       });
       
       const rawText = await res.text();
@@ -1107,8 +1071,8 @@ window.showPleatedReceiptPrinter = function(order) {
   const itemsHtml = items.length > 0
     ? items.map(i => `
         <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
-          <span>${i.name || 'Garment'} (${i.size || 'M'}) ×${i.qty || 1}</span>
-          <span>৳${((Number(i.price) || 0) * (Number(i.qty) || 1)).toLocaleString()}</span>
+          <span>${window.escapeHTML(i.name || 'Garment')} (${window.escapeHTML(i.size || 'M')}) ×${Math.max(1, Math.floor(Number(i.qty) || 1))}</span>
+          <span>৳${((Number(i.price) || 0) * Math.max(1, Math.floor(Number(i.qty) || 1))).toLocaleString()}</span>
         </div>
       `).join('')
     : '<div style="color:#85746D;">Order Confirmed</div>';
@@ -1134,24 +1098,24 @@ window.showPleatedReceiptPrinter = function(order) {
           </div>
 
           <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px;">
-            <span style="color:#85746D;">INVOICE:</span><strong>${orderCode}</strong>
+            <span style="color:#85746D;">INVOICE:</span><strong>${window.escapeHTML(orderCode)}</strong>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px;">
-            <span style="color:#85746D;">DATE:</span><span>${dateStr}</span>
+            <span style="color:#85746D;">DATE:</span><span>${window.escapeHTML(dateStr)}</span>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-bottom:4px;">
-            <span style="color:#85746D;">PAYMENT:</span><span>${payMethod}</span>
+            <span style="color:#85746D;">PAYMENT:</span><span>${window.escapeHTML(payMethod)}</span>
           </div>
           <div style="display:flex; justify-content:space-between; font-size:10.5px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px dashed #A2917F;">
-            <span style="color:#85746D;">STATUS:</span><strong>${statusLabel}</strong>
+            <span style="color:#85746D;">STATUS:</span><strong>${window.escapeHTML(statusLabel)}</strong>
           </div>
 
           <div style="font-size:10.5px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px dashed #A2917F;">
-            <div><strong>${custName}</strong></div>
-            <div>${custPhone}${altPhone ? ' / ' + altPhone : ''}</div>
-            ${custEmail ? `<div>${custEmail}</div>` : ''}
-            <div style="color:#52453C; margin-top:2px;">${custAddr}</div>
-            ${notes ? `<div style="color:#85746D; margin-top:2px;">Note: ${notes}</div>` : ''}
+            <div><strong>${window.escapeHTML(custName)}</strong></div>
+            <div>${window.escapeHTML(custPhone)}${altPhone ? ' / ' + window.escapeHTML(altPhone) : ''}</div>
+            ${custEmail ? `<div>${window.escapeHTML(custEmail)}</div>` : ''}
+            <div style="color:#52453C; margin-top:2px;">${window.escapeHTML(custAddr)}</div>
+            ${notes ? `<div style="color:#85746D; margin-top:2px;">Note: ${window.escapeHTML(notes)}</div>` : ''}
           </div>
 
           <div style="font-size:10.5px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px dashed #A2917F;">

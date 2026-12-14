@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="PLEATED Admin">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#18181b">
+<link rel="manifest" href="admin-manifest.json">
+<link rel="icon" type="image/svg+xml" href="admin-icon.svg">
+<link rel="apple-touch-icon" href="admin-icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -740,9 +743,17 @@
     }
   }
   @media (max-width: 600px) {
+    html, body { overflow-x: hidden; max-width: 100%; }
+    .admin-main-wrap { min-width: 0; overflow-x: hidden; }
     .stats-grid { grid-template-columns: 1fr; }
-    .admin-content { padding: 16px; }
-    .admin-header { padding: 0 16px; }
+    .admin-content { padding: 14px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+    .admin-header { padding: 8px 14px; height: auto; min-height: 56px; flex-wrap: wrap; gap: 8px; }
+    .header-right { flex-wrap: wrap; gap: 6px; }
+    .page-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .nav-item { min-height: 44px; }
+    .ui-btn { min-height: 40px; }
+    .ui-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .auth-card { width: calc(100vw - 24px); padding: 20px; max-height: 92dvh; overflow-y: auto; }
     input, select, textarea { font-size: 16px !important; }
   }
 </style>
@@ -763,7 +774,7 @@
     <p style="font-size:13px; color:var(--muted-foreground); margin:0 0 18px; line-height:1.5;">
       Your 2-month Valeon SaaS subscription term (Jan 1 – Mar 1) has ended. Renew your workspace license with Valeon to restore Admin Ledger access.
     </p>
-    <a href="https://valeon.dev" target="_blank" rel="noopener" class="ui-btn ui-btn-primary" style="width:100%; justify-content:center; text-decoration:none;">Visit Valeon to Renew →</a>
+    <a href="https://vaelon.vercel.app/" target="_blank" rel="noopener" class="ui-btn ui-btn-primary" style="width:100%; justify-content:center; text-decoration:none;">Visit Valeon to Renew →</a>
   </div>
 </div>
 
@@ -792,9 +803,11 @@
       </div>
     </div>
     <h2 style="font-family:var(--font-display); font-size:20px; font-weight:700; margin:0 0 6px;">Sign in to Ledger</h2>
-    <p style="font-size:13px; color:var(--muted-foreground); margin:0 0 18px;">Enter your admin passkey to access orders, catalog inventory, and cloud storage.</p>
-    <label class="ui-label" for="adminPassInput">Passkey</label>
-    <input type="password" id="adminPassInput" class="ui-input" placeholder="Enter passkey..." onkeydown="if(event.key==='Enter') verifyAdminPassword()" style="margin-bottom:16px;">
+    <p style="font-size:13px; color:var(--muted-foreground); margin:0 0 18px;">Sign in with your Supabase Admin account or passkey to access orders, catalog inventory, and cloud storage.</p>
+    <label class="ui-label" for="adminEmailInput">Admin Email (for Cloud Auth)</label>
+    <input type="email" id="adminEmailInput" class="ui-input" placeholder="admin@pleated.store (optional for local)" style="margin-bottom:12px;">
+    <label class="ui-label" for="adminPassInput">Password / Passkey</label>
+    <input type="password" id="adminPassInput" class="ui-input" placeholder="Enter password or passkey..." onkeydown="if(event.key==='Enter') verifyAdminPassword()" style="margin-bottom:16px;">
     <button onclick="verifyAdminPassword()" class="ui-btn ui-btn-primary" style="width:100%;">Unlock Ledger →</button>
   </div>
 </div>
@@ -891,7 +904,7 @@
         <div style="margin-top:10px; padding:10px 12px; border-top:1px solid var(--border); font-size:11px; color:var(--muted-foreground); line-height:1.45;">
           <div>Developed by <strong style="color:var(--foreground);">Valeon</strong></div>
           <div>SaaS Subscription · Jan 1 – Mar 1 (2 Months)</div>
-          <a href="https://valeon.dev" target="_blank" rel="noopener" style="color:var(--foreground); text-decoration:underline; display:inline-block; margin-top:4px;">Visit Valeon →</a>
+          <a href="https://vaelon.vercel.app/" target="_blank" rel="noopener" style="color:var(--foreground); text-decoration:underline; display:inline-block; margin-top:4px;">Visit Valeon →</a>
         </div>
       </div>
     </aside>
@@ -908,7 +921,8 @@
         </div>
 
         <div class="header-right">
-          <button onclick="downloadAdminApp()" class="ui-btn ui-btn-outline ui-btn-sm" title="Download standalone Admin Ledger for offline/device access">Download App</button>
+          <button id="installAdminPwaBtn" onclick="installAdminPWA()" class="ui-btn ui-btn-primary ui-btn-sm" title="Install Admin Ledger as a standalone app on your phone or desktop">Install App</button>
+          <button onclick="downloadAdminApp()" class="ui-btn ui-btn-outline ui-btn-sm" title="Download standalone Admin Ledger HTML file">Export HTML</button>
           <button onclick="exportVaultBackup()" class="ui-btn ui-btn-outline ui-btn-sm">Backup JSON</button>
           <button onclick="toggleAdminTheme()" class="ui-btn ui-btn-outline ui-btn-icon" id="themeToggleBtn" title="Toggle Light/Dark theme" aria-label="Toggle theme">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -1022,7 +1036,7 @@
                   <div style="color:var(--muted-foreground); font-size:11.5px; margin-top:2px;">Download a standalone copy to manage orders &amp; stock from your devices.</div>
                 </div>
                 <button onclick="downloadAdminApp()" class="ui-btn ui-btn-secondary" style="width:100%;">Download Admin Ledger (.html)</button>
-                <a href="https://valeon.dev" target="_blank" rel="noopener" class="ui-btn ui-btn-outline" style="width:100%; justify-content:center; text-decoration:none;">Visit Valeon Website →</a>
+                <a href="https://vaelon.vercel.app/" target="_blank" rel="noopener" class="ui-btn ui-btn-outline" style="width:100%; justify-content:center; text-decoration:none;">Visit Valeon Website →</a>
               </div>
             </div>
           </div>
@@ -1420,7 +1434,14 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
 <script src="script.js?v=28"></script>
 <script>
   function getAdminSecret() {
-    return localStorage.getItem('pleated_vault_token') || atob('c2Jfc2VjcmV0X1dmamdlTmdPbF9uTFFHZHM1VlNHV0FfeXNNazdzWk4=');
+    return sessionStorage.getItem('pleated_admin_jwt') || localStorage.getItem('pleated_vault_token') || '';
+  }
+
+  function getAdminAuthHeaders() {
+    const token = getAdminSecret();
+    return token
+      ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }
+      : { 'Content-Type': 'application/json' };
   }
 
   const ADMIN_PASS_HASH = '200d3fdf3b0c934f21ecc06f9953883e302e50084b634d17465c2e7945868b52';
@@ -1451,16 +1472,32 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
 
   async function verifyAdminPassword() {
     if (!checkValeonSubscription()) return;
+    const email = (document.getElementById('adminEmailInput')?.value || '').trim();
     const pass = (document.getElementById('adminPassInput')?.value || '').trim();
+
+    if (email && window.pleatedSupabase && window.pleatedSupabase.auth) {
+      try {
+        const { data, error } = await window.pleatedSupabase.auth.signInWithPassword({ email, password: pass });
+        if (!error && data && data.session && data.session.access_token) {
+          sessionStorage.setItem('pleated_admin_jwt', data.session.access_token);
+          document.getElementById('adminAuthModal').style.display = 'none';
+          document.getElementById('adminMainContent').style.display = 'block';
+          localStorage.setItem('pleated_admin_auth', 'true');
+          loadCloudData();
+          return;
+        }
+      } catch (e) {}
+    }
+
     const hex = await sha256Hex(pass);
-    const valid = hex ? (hex === ADMIN_PASS_HASH) : (btoa(unescape(encodeURIComponent(pass))) === 'cGxlYXRlZEBhZG1pbg==');
+    const valid = hex ? (hex === ADMIN_PASS_HASH) : false;
     if (valid) {
       document.getElementById('adminAuthModal').style.display = 'none';
       document.getElementById('adminMainContent').style.display = 'block';
       localStorage.setItem('pleated_admin_auth', 'true');
       loadCloudData();
     } else {
-      alert('Incorrect passkey.');
+      alert('Incorrect credentials.');
     }
   }
 
@@ -1486,6 +1523,29 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     }
   }
 
+  let deferredAdminInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredAdminInstallPrompt = e;
+    const btn = document.getElementById('installAdminPwaBtn');
+    if (btn) btn.style.display = 'inline-flex';
+  });
+
+  async function installAdminPWA() {
+    if (deferredAdminInstallPrompt) {
+      deferredAdminInstallPrompt.prompt();
+      const choice = await deferredAdminInstallPrompt.userChoice.catch(() => null);
+      deferredAdminInstallPrompt = null;
+      if (choice && choice.outcome === 'accepted') return;
+    }
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    if (isIOS) {
+      alert('To install PLEATED Admin on iPhone/iPad:\n1. Tap the Share button in Safari\n2. Select "Add to Home Screen"');
+    } else {
+      alert('To install PLEATED Admin as an app:\nUse your browser menu (⋮) → "Install app" / "Add to Home screen", or click "Export HTML" to save a standalone copy.');
+    }
+  }
+
   function downloadAdminApp() {
     const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
@@ -1502,6 +1562,10 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
   function logoutAdmin() {
     localStorage.removeItem('pleated_admin_auth');
     sessionStorage.removeItem('pleated_cloud_unlocked');
+    sessionStorage.removeItem('pleated_admin_jwt');
+    if (window.pleatedSupabase && window.pleatedSupabase.auth) {
+      window.pleatedSupabase.auth.signOut().catch(() => {});
+    }
     window.location.reload();
   }
 
@@ -2740,26 +2804,27 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
   }
 
   window.openAdminOrderDetail = function(id) {
+    const esc = window.escapeHTML || (s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     const o = currentDBOrders.find(item => item.id === id || item.order_code === id);
     if (!o) return alert("Order details not found.");
 
     const items = o.items || [];
     const itemsRows = items.map((i, idx) => `
       <tr>
-        <td>${idx + 1}. <strong>${i.name}</strong> <span style="color:var(--muted-foreground);">(${i.code || 'N/A'})</span></td>
-        <td style="text-align:center;"><span class="ui-badge ui-badge-default">${i.size || 'M'}</span></td>
-        <td style="text-align:center;">${i.qty || 1}</td>
+        <td>${idx + 1}. <strong>${esc(i.name)}</strong> <span style="color:var(--muted-foreground);">(${esc(i.code || 'N/A')})</span></td>
+        <td style="text-align:center;"><span class="ui-badge ui-badge-default">${esc(i.size || 'M')}</span></td>
+        <td style="text-align:center;">${Math.max(1, Math.floor(Number(i.qty) || 1))}</td>
         <td style="text-align:right; font-family:var(--font-mono);">৳${Number(i.price || 0).toLocaleString()}</td>
-        <td style="text-align:right; font-family:var(--font-mono); font-weight:600;">৳${(Number(i.price || 0) * (i.qty || 1)).toLocaleString()}</td>
+        <td style="text-align:right; font-family:var(--font-mono); font-weight:600;">৳${(Number(i.price || 0) * Math.max(1, Math.floor(Number(i.qty) || 1))).toLocaleString()}</td>
       </tr>
     `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--muted-foreground);">Standard Garment Slip</td></tr>';
 
     const modalContent = `
       <div style="border-bottom:1px solid var(--border); padding-bottom:14px; margin-bottom:18px; padding-right:36px;">
         <div style="font-size:12px; color:var(--muted-foreground); font-weight:500;">Customer Order Dossier</div>
-        <h2 style="font-family:var(--font-display); font-size:22px; font-weight:700; margin:4px 0;">Invoice: ${o.order_code}</h2>
+        <h2 style="font-family:var(--font-display); font-size:22px; font-weight:700; margin:4px 0;">Invoice: ${esc(o.order_code)}</h2>
         <div style="font-size:12px; color:var(--muted-foreground);">
-          ${new Date(o.created_at).toLocaleString()} · ${o.payment_method === 'COD' ? 'Cash on Delivery (COD)' : 'ZiniPay Gateway'}
+          ${esc(new Date(o.created_at).toLocaleString())} · ${o.payment_method === 'COD' ? 'Cash on Delivery (COD)' : 'ZiniPay Gateway'}
         </div>
       </div>
 
@@ -2767,25 +2832,25 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
           <div>
             <div style="font-size:11px; color:var(--muted-foreground);">Customer Name</div>
-            <div style="font-weight:600; font-size:14px; margin-top:2px;">${o.customer_name}</div>
+            <div style="font-weight:600; font-size:14px; margin-top:2px;">${esc(o.customer_name)}</div>
           </div>
           <div>
             <div style="font-size:11px; color:var(--muted-foreground);">Phone Number</div>
             <div style="margin-top:2px; display:flex; align-items:center; gap:8px;">
-              <a href="tel:${o.customer_phone}" style="font-weight:600; font-family:var(--font-mono); font-size:13.5px; color:var(--foreground); text-decoration:none;">${o.customer_phone}</a>
-              <button onclick="navigator.clipboard.writeText('${o.customer_phone}'); alert('Phone copied!');" class="ui-btn ui-btn-outline ui-btn-sm" style="height:24px; padding:0 8px;">Copy</button>
+              <a href="tel:${esc(o.customer_phone)}" style="font-weight:600; font-family:var(--font-mono); font-size:13.5px; color:var(--foreground); text-decoration:none;">${esc(o.customer_phone)}</a>
+              <button onclick="navigator.clipboard.writeText('${esc(o.customer_phone)}'); alert('Phone copied!');" class="ui-btn ui-btn-outline ui-btn-sm" style="height:24px; padding:0 8px;">Copy</button>
             </div>
           </div>
           <div>
             <div style="font-size:11px; color:var(--muted-foreground);">Email</div>
-            <div style="font-size:13px; margin-top:2px; word-break:break-all;">${o.customer_email}</div>
+            <div style="font-size:13px; margin-top:2px; word-break:break-all;">${esc(o.customer_email)}</div>
           </div>
         </div>
         <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
           <div style="font-size:11px; color:var(--muted-foreground); margin-bottom:4px;">Delivery Address</div>
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; background:var(--muted); padding:10px 12px; border-radius:6px; font-size:13px;">
-            <span>${o.delivery_address}</span>
-            <button onclick="navigator.clipboard.writeText('${o.delivery_address.replace(/'/g, "\\'")}'); alert('Address copied!');" class="ui-btn ui-btn-outline ui-btn-sm" style="height:26px;">Copy</button>
+            <span>${esc(o.delivery_address)}</span>
+            <button onclick="navigator.clipboard.writeText('${esc(String(o.delivery_address || '').replace(/'/g, "\\'"))}'); alert('Address copied!');" class="ui-btn ui-btn-outline ui-btn-sm" style="height:26px;">Copy</button>
           </div>
         </div>
       </div>
@@ -3246,6 +3311,13 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
   window.verifyCloudPin = verifyCloudPin;
   window.closeCloudPinModal = closeCloudPinModal;
   window.downloadAdminApp = downloadAdminApp;
+  window.installAdminPWA = installAdminPWA;
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('admin-sw.js').catch(() => {});
+    });
+  }
 
   document.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem('pleated_admin_theme') === 'dark') {

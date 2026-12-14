@@ -2,41 +2,78 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+const ALLOWED_ORIGINS = [
+  'https://www.pleated.store',
+  'https://pleated.store'
+]
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get('origin') || ''
+  const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : 'https://www.pleated.store'
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-zini-signature',
+    'Vary': 'Origin'
+  }
 }
 
 serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req)
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
   }
 
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 405
+    })
+  }
+
   try {
     const ZINI_API_KEY = Deno.env.get('ZINI_API_KEY') || ''
+    const ZINI_WEBHOOK_SECRET = Deno.env.get('ZINI_WEBHOOK_SECRET') || ''
     const TELEGRAM_BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') || ''
     const TELEGRAM_CHAT_ID = Deno.env.get('TELEGRAM_CHAT_ID') || ''
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || ''
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
 
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      return new Response(JSON.stringify({ error: 'Server misconfigured' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500
+      })
+    }
+
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
     const payload = await req.json()
 
-    // MODE A: Frontend requests a new Zini Pay payment link
+    // MODE A: Create ZiniPay payment link (validates order in DB for canonical amount)
     if (payload.action === 'create_payment') {
-      const { orderId, amount, customerEmail, customerName, customerPhone, redirectUrl } = payload
-
+      const { orderId, customerEmail, customerName, customerPhone } = payload
       if (!ZINI_API_KEY) {
-        return new Response(
-          JSON.stringify({
-            success: true,
-            paymentUrl: `${redirectUrl}?order_id=${orderId}&simulated=true`,
-            simulated: true
-          }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
-        )
+        return new Response(JSON.stringify({ error: 'ZINI_API_KEY missing' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 500
+        })
       }
 
+      const { data: dbOrder, error: orderErr } = await supabase
+        .from('orders')
+        .select('id, order_code, total_amount')
+        .or(`id.eq.${orderId},order_code.eq.${orderId}`)
+        .limit(1)
+        .single()
+
+      if (orderErr || !dbOrder || Number(dbOrder.total_amount) <= 0) {
+        return new Response(JSON.stringify({ error: 'Order not found' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 404
+        })
+      }
+
+      const safeRedirectBase = 'https://www.pleated.store'
       const ziniRes = await fetch('https://api.zinipay.com/v1/payment/create', {
         method: 'POST',
         headers: {
@@ -44,14 +81,14 @@ serve(async (req: Request) => {
           'zini-api-key': ZINI_API_KEY
         },
         body: JSON.stringify({
-          amount: amount,
-          cus_name: customerName,
-          cus_email: customerEmail,
-          cus_phone: customerPhone,
-          redirect_url: `${redirectUrl}?order_id=${orderId}`,
-          cancel_url: `${redirectUrl}?order_cancelled=true`,
+          amount: Number(dbOrder.total_amount),
+          cus_name: String(customerName || 'Valued Client').slice(0, 80),
+          cus_email: String(customerEmail || 'client@pleated.store').slice(0, 254),
+          cus_phone: String(customerPhone || '').slice(0, 20),
+          redirect_url: `${safeRedirectBase}/?payment=success&order=${encodeURIComponent(dbOrder.order_code)}`,
+          cancel_url: `${safeRedirectBase}/?payment=cancel&order=${encodeURIComponent(dbOrder.order_code)}`,
           webhook_url: `${SUPABASE_URL}/functions/v1/zinipay-webhook`,
-          metadata: { order_id: orderId }
+          metadata: { order_id: dbOrder.order_code }
         })
       })
 
@@ -60,27 +97,83 @@ serve(async (req: Request) => {
         JSON.stringify({
           success: true,
           paymentUrl: ziniData.payment_url || ziniData.url,
-          orderId
+          orderId: dbOrder.order_code
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       )
     }
 
-    // MODE B: Zini Pay Webhook callback when customer completes payment
-    const orderId = payload.orderId || payload.metadata?.order_id
-    const transactionId = payload.transactionId || payload.trx_id || `ZINI-${Date.now()}`
-    const amount = payload.amount || 0
-    const status = payload.status || ''
-
-    if (status === 'SUCCESS' || status === 'COMPLETED' || status === 'paid') {
-      if (orderId) {
-        await supabase.from('orders').update({ status: 'paid' }).eq('id', orderId)
+    // MODE B: ZiniPay Webhook callback — MUST verify against ZiniPay or shared secret
+    if (ZINI_WEBHOOK_SECRET) {
+      const providedSecret = req.headers.get('x-zini-signature') || req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') || ''
+      if (providedSecret !== ZINI_WEBHOOK_SECRET) {
+        return new Response(JSON.stringify({ error: 'Unauthorized webhook signature' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 401
+        })
       }
+    }
+
+    const orderId = payload.orderId || payload.order_code || payload.metadata?.order_id || payload.metadata?.order_code
+    const invoiceId = payload.invoice_id || payload.invoiceId || ''
+    const transactionId = payload.transactionId || payload.trx_id || `ZINI-${Date.now()}`
+
+    if (!orderId || !ZINI_API_KEY) {
+      return new Response(JSON.stringify({ error: 'Missing orderId or gateway key' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400
+      })
+    }
+
+    // Server-side verification with ZiniPay API
+    let verifiedStatus = ''
+    let verifiedAmount = 0
+    try {
+      const verifyRes = await fetch('https://api.zinipay.com/v1/payment/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'zini-api-key': ZINI_API_KEY
+        },
+        body: JSON.stringify({ invoice_id: invoiceId || transactionId })
+      })
+      if (!verifyRes.ok) {
+        return new Response(JSON.stringify({ error: 'Gateway verification failed' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 403
+        })
+      }
+      const verifyData = await verifyRes.json()
+      verifiedStatus = String(verifyData.status || '').toUpperCase()
+      verifiedAmount = Number(verifyData.amount || 0)
+    } catch (_e) {
+      return new Response(JSON.stringify({ error: 'Verification unreachable' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 502
+      })
+    }
+
+    const { data: orderRow } = await supabase
+      .from('orders')
+      .select('id, order_code, total_amount')
+      .or(`id.eq.${orderId},order_code.eq.${orderId}`)
+      .limit(1)
+      .single()
+
+    if (!orderRow) {
+      return new Response(JSON.stringify({ error: 'Order not found' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 404
+      })
+    }
+
+    if ((verifiedStatus === 'SUCCESS' || verifiedStatus === 'COMPLETED' || verifiedStatus === 'PAID') && verifiedAmount >= Number(orderRow.total_amount)) {
+      await supabase.from('orders').update({ status: 'paid' }).eq('id', orderRow.id)
 
       await supabase.from('transactions').insert({
-        order_id: orderId,
+        order_id: orderRow.order_code,
         zini_transaction_id: transactionId,
-        amount: amount,
+        amount: verifiedAmount,
         payment_status: 'PAID',
         raw_response: payload
       })
@@ -88,9 +181,9 @@ serve(async (req: Request) => {
       if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
         const message =
           `🚨 *NEW PAID ORDER — PLEATED.*\n\n` +
-          `🧾 Order ID: \`${orderId}\`\n` +
+          `🧾 Order ID: \`${orderRow.order_code}\`\n` +
           `💳 Trx ID: \`${transactionId}\`\n` +
-          `💰 Amount: *৳${amount}*\n` +
+          `💰 Amount: *৳${verifiedAmount}*\n` +
           `✅ Status: *PAID via Zini Pay*`
 
         await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
@@ -110,12 +203,12 @@ serve(async (req: Request) => {
       })
     }
 
-    return new Response(JSON.stringify({ received: true }), {
+    return new Response(JSON.stringify({ received: true, verified: false }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 200
     })
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: 'Webhook processing error' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500
     })

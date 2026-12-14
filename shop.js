@@ -435,7 +435,7 @@ function displayProducts(items) {
           <span class="brioni-card-tag ${isAllOut ? 'sold-out' : ''}">${badgeText}</span>
         </div>
         <div class="brioni-card-info">
-          <h3 class="brioni-card-title">${p.name || 'Untitled'}</h3>
+          <h3 class="brioni-card-title">${(window.escapeHTML ? window.escapeHTML(p.name || 'Untitled') : (p.name || 'Untitled'))}</h3>
           <div class="brioni-card-price" id="cardPrice_${p.id}">${formatPriceHTML(effPrice, effDiscount)}</div>
           ${dotsHTML}
         </div>
@@ -612,7 +612,7 @@ window.openProductModal = function(id) {
             </details>
             
             <button id="pdModalAddBtn" class="btn-stamp modal-cta-btn">Add to Cart</button>
-            <a href="https://www.instagram.com/pleated_vintage/" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--stone); text-decoration:underline;">
+            <a href="https://www.instagram.com/pleated.bangladesh?dmpr=MTBtOTFudngwZ2VzaQ==" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--stone); text-decoration:underline;">
               Atelier Concierge Inquiry →
             </a>
           </div>

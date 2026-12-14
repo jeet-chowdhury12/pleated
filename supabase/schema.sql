@@ -60,11 +60,21 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 
--- Allow access for web clients & admin operations
-CREATE POLICY "Allow public all categories" ON public.categories FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public all products" ON public.products FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public all orders" ON public.orders FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Allow public all transactions" ON public.transactions FOR ALL USING (true) WITH CHECK (true);
+-- Public catalog read-only; admin mutations require authenticated session or service_role
+DROP POLICY IF EXISTS "Allow public all categories" ON public.categories;
+DROP POLICY IF EXISTS "Allow public all products" ON public.products;
+DROP POLICY IF EXISTS "Allow public all orders" ON public.orders;
+DROP POLICY IF EXISTS "Allow public all transactions" ON public.transactions;
+
+CREATE POLICY "Public read categories" ON public.categories FOR SELECT USING (true);
+CREATE POLICY "Admin write categories" ON public.categories FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "Public read products" ON public.products FOR SELECT USING (true);
+CREATE POLICY "Admin write products" ON public.products FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+
+-- Orders & Transactions: locked from public access (managed via authenticated admin or service_role APIs)
+CREATE POLICY "Admin manage orders" ON public.orders FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Admin manage transactions" ON public.transactions FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 -- Seed Initial Curated Collection
 INSERT INTO public.products (id, code, name, category, price, img, description, details)
