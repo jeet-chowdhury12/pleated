@@ -1840,6 +1840,7 @@ footer nav a:hover { color: var(--espresso); }
   background: #F5F1E8;
   color: #2A231B;
   border: 1px solid #A2917F;
+  border-radius: 999px;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 600;
@@ -1853,11 +1854,61 @@ footer nav a:hover { color: var(--espresso); }
   background: transparent;
   color: #F5F1E8;
   border: 1px solid rgba(245, 241, 232, 0.4);
+  border-radius: 999px;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
+}
+
+/* ==========================================================================
+   ROUNDED ARC CORNERS ACROSS CARDS, BUTTONS, MODALS & INPUTS
+   ========================================================================== */
+.brioni-card {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.brioni-card-media {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.brioni-card-tag,
+.cart-btn,
+.btn-stamp,
+.btn-ghost,
+.checkout-btn,
+.filter-btn,
+.concierge-float,
+.add-btn,
+.brioni-card-arrow,
+.wishlist-heart-btn {
+  border-radius: 999px;
+}
+.tag-card,
+.garment-image-wrap,
+.product-img-container,
+.hero-frame,
+.product-modal-dialog,
+.product-modal-visual-pane,
+.product-modal-swiper,
+.product-modal-desc-wrap,
+.brioni-filter-panel,
+.printer-housing {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.size-pill,
+.brioni-sort-select,
+.product-modal-thumb,
+input,
+select,
+textarea {
+  border-radius: 10px;
+}
+.drawer {
+  border-top-left-radius: 20px;
+  border-bottom-left-radius: 20px;
 }
 .receipt-done-btn:hover { border-color: #F5F1E8; }
 .pleated-toast {

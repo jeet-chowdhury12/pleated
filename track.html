@@ -144,7 +144,7 @@
     const firstName = String(order.first_name || order.customer_name || ship.name || 'Valued Client').split(' ')[0];
 
     box.innerHTML = `
-      <div style="border:1px solid var(--camel); background:#FAF8F3; padding:28px;">
+      <div style="border:1px solid var(--camel); border-radius:16px; background:#FAF8F3; padding:28px;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px;">
           <div>
             <div class="eyebrow" style="margin-bottom:4px;">Invoice ${esc(order.order_code)}</div>

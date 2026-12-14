@@ -442,6 +442,24 @@ function displayProducts(items) {
       </article>
     `;
   }).join('');
+
+  startCardSlideshows();
+}
+
+function startCardSlideshows() {
+  if (window.__pleatedCardSlideshowTimer) {
+    clearInterval(window.__pleatedCardSlideshowTimer);
+  }
+  window.__pleatedCardSlideshowTimer = setInterval(() => {
+    document.querySelectorAll('.brioni-card-media[id^="cardMedia_"]').forEach(mediaEl => {
+      if (mediaEl.matches(':hover')) return;
+      const imgs = mediaEl.querySelectorAll('img');
+      if (imgs.length > 1) {
+        const productId = mediaEl.id.replace('cardMedia_', '');
+        window.cardNextImage(productId, imgs.length);
+      }
+    });
+  }, 3800);
 }
 
 // 2. MODAL IMAGE VIEWER & SWIPER ENGINE (Classic Clean UI)
