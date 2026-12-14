@@ -994,18 +994,22 @@
               </div>
             </div>
             <div class="ui-card-body">
-              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:14px; margin-bottom:16px;">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:14px; margin-bottom:16px;">
                 <div>
                   <label class="ui-label" for="addName">Product Name *</label>
                   <input type="text" id="addName" class="ui-input" placeholder="e.g. Brown Full Sleeve Polo">
                 </div>
                 <div>
                   <label class="ui-label" for="addCode">Product Code *</label>
-                  <input type="text" id="addCode" class="ui-input" placeholder="e.g. BFSP, PL-101">
+                  <input type="text" id="addCode" class="ui-input" placeholder="e.g. PL-KFP-01">
                 </div>
                 <div>
-                  <label class="ui-label" for="addPrice">Price (৳) *</label>
-                  <input type="number" id="addPrice" class="ui-input" placeholder="1499">
+                  <label class="ui-label" for="addPrice">Original Price (৳) *</label>
+                  <input type="number" id="addPrice" class="ui-input" placeholder="1699">
+                </div>
+                <div>
+                  <label class="ui-label" for="addDiscountPrice">Discount Price (৳, Optional)</label>
+                  <input type="number" id="addDiscountPrice" class="ui-input" placeholder="1419">
                 </div>
                 <div>
                   <label class="ui-label" for="addCategory">Category *</label>
@@ -1017,11 +1021,29 @@
                 </div>
               </div>
 
+              <!-- Color Swatch & Custom Sizes Row -->
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px; padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--muted);">
+                <div>
+                  <label class="ui-label" for="addColorName">Color Name (Optional)</label>
+                  <input type="text" id="addColorName" class="ui-input" placeholder="e.g. Espresso Brown">
+                </div>
+                <div>
+                  <label class="ui-label" for="addColorHex">Color Hex Code (Swatch Circle)</label>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="color" id="addColorHexPicker" value="#4A352E" oninput="document.getElementById('addColorHex').value=this.value.toUpperCase()" style="width:42px; height:36px; padding:2px; border:1px solid var(--input); border-radius:6px; background:var(--background); cursor:pointer;">
+                    <input type="text" id="addColorHex" class="ui-input" value="#4A352E" placeholder="#4A352E" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)) document.getElementById('addColorHexPicker').value=this.value">
+                  </div>
+                </div>
+                <div>
+                  <label class="ui-label" for="addCustomSizes">Cloth Sizes (Comma-separated)</label>
+                  <input type="text" id="addCustomSizes" class="ui-input" value="S, M, L, XL" placeholder="S, M, L, XL, XXL" oninput="renderNewProductSizes()">
+                </div>
+              </div>
+
               <!-- Initial Size Availability -->
               <div style="padding:14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--muted); margin-bottom:16px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                  <span style="font-size:12.5px; font-weight:600;">Initial Size Availability</span>
-                  <span style="font-size:11.5px; color:var(--muted-foreground);">Click any size to mark it Out of Stock</span>
+                  <span style="font-size:12.5px; font-weight:600;">Size Availability (Click to toggle In Stock / Out of Stock)</span>
                 </div>
                 <div id="newProductSizesContainer" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
               </div>
@@ -1054,8 +1076,18 @@
               </div>
 
               <div style="margin-bottom:16px;">
-                <label class="ui-label" for="addDesc">Garment Story &amp; Specifications *</label>
-                <textarea id="addDesc" rows="3" class="ui-textarea" placeholder="Fabric weight, measurements, care instructions..."></textarea>
+                <label class="ui-label" for="addDesc">Garment Story, Size &amp; Fit, Care &amp; Returns (Pre-filled Permanent Template) *</label>
+                <textarea id="addDesc" rows="9" class="ui-textarea">Size &amp; fit. -
+• Regular fit
+• Long sleeves
+• Ribbed hem and cuffs
+• 380 GSM
+
+Details &amp; Care. -
+Brown full sleeve polo with a knitted texture, gives off a subtle yet commanding look. Made from 80% Acrylic and 20% Nylon, designed to give you the utmost comfort.
+
+Delivery and Returns. -
+Returns on exchanges are accepted only at the time of delivery in the presence of the delivery personnel and only for defective products on size related issues. In such cases, the item may be exchanged for the same product (subject to availability) or another product of equal value.</textarea>
               </div>
 
               <button id="publishBtn" onclick="addDBProduct()" class="ui-btn ui-btn-primary">Publish Product To Live Shop</button>
@@ -1275,6 +1307,59 @@
   <div class="order-detail-card" onclick="event.stopPropagation()">
     <button type="button" class="order-detail-close" onclick="closeAdminOrderDetail(event)" aria-label="Close details">✕</button>
     <div id="adminOrderDetailContent"></div>
+  </div>
+</div>
+
+<!-- Add Color / Size / Price Variant Dialog -->
+<div id="addVariantModal" class="order-detail-backdrop" onclick="closeAddVariantModal(event)">
+  <div class="order-detail-card" onclick="event.stopPropagation()">
+    <button type="button" class="order-detail-close" onclick="closeAddVariantModal(event)" aria-label="Close variant dialog">✕</button>
+    <div style="font-size:12px; color:var(--muted-foreground);">Color &amp; Variant Manager</div>
+    <h2 style="font-family:var(--font-display); font-size:20px; font-weight:700; margin:4px 0 14px;" id="variantModalTitle">Add Color Variant</h2>
+    <input type="hidden" id="variantProductId">
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:14px;">
+      <div>
+        <label class="ui-label" for="varColorName">Color Name *</label>
+        <input type="text" id="varColorName" class="ui-input" placeholder="e.g. Alabaster Ivory">
+      </div>
+      <div>
+        <label class="ui-label" for="varColorHex">Color Hex Code *</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="color" id="varColorHexPicker" value="#EFECE4" oninput="document.getElementById('varColorHex').value=this.value.toUpperCase()" style="width:42px; height:36px; padding:2px; border:1px solid var(--input); border-radius:6px; background:var(--background); cursor:pointer;">
+          <input type="text" id="varColorHex" class="ui-input" value="#EFECE4" placeholder="#EFECE4" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)) document.getElementById('varColorHexPicker').value=this.value">
+        </div>
+      </div>
+      <div>
+        <label class="ui-label" for="varPrice">Variant Price (৳, Optional)</label>
+        <input type="number" id="varPrice" class="ui-input" placeholder="Leave blank to use base price">
+      </div>
+      <div>
+        <label class="ui-label" for="varDiscountPrice">Variant Discount Price (৳, Optional)</label>
+        <input type="number" id="varDiscountPrice" class="ui-input" placeholder="Optional discounted price">
+      </div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label class="ui-label" for="varSizes">Sizes for this Color (Comma-separated)</label>
+      <input type="text" id="varSizes" class="ui-input" value="S, M, L, XL" placeholder="S, M, L, XL">
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label class="ui-label">Photos for this Color (Up to 5)</label>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:8px;">
+        <input type="file" id="varImg1" accept="image/*" style="font-size:11px;">
+        <input type="file" id="varImg2" accept="image/*" style="font-size:11px;">
+        <input type="file" id="varImg3" accept="image/*" style="font-size:11px;">
+        <input type="file" id="varImg4" accept="image/*" style="font-size:11px;">
+        <input type="file" id="varImg5" accept="image/*" style="font-size:11px;">
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button type="button" onclick="closeAddVariantModal()" class="ui-btn ui-btn-outline">Cancel</button>
+      <button type="button" id="saveVariantBtn" onclick="saveColorVariant()" class="ui-btn ui-btn-primary">Save Color Variant →</button>
+    </div>
   </div>
 </div>
 
@@ -1499,11 +1584,30 @@
   }
 
   // --- 2. PRODUCTS & SIZES ---
+  const PERMANENT_DEFAULT_DESC = `Size & fit. -
+• Regular fit
+• Long sleeves
+• Ribbed hem and cuffs
+• 380 GSM
+
+Details & Care. -
+Brown full sleeve polo with a knitted texture, gives off a subtle yet commanding look. Made from 80% Acrylic and 20% Nylon, designed to give you the utmost comfort.
+
+Delivery and Returns. -
+Returns on exchanges are accepted only at the time of delivery in the presence of the delivery personnel and only for defective products on size related issues. In such cases, the item may be exchanged for the same product (subject to availability) or another product of equal value.`;
+
+  function parseCustomSizes(rawStr) {
+    const list = (rawStr || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+    return list.length > 0 ? Array.from(new Set(list)) : ['S', 'M', 'L', 'XL'];
+  }
+
   function renderNewProductSizes() {
     const container = document.getElementById('newProductSizesContainer');
     if (!container) return;
 
-    container.innerHTML = STANDARD_SIZES.map(sz => {
+    const sizes = parseCustomSizes(document.getElementById('addCustomSizes')?.value || 'S, M, L, XL');
+
+    container.innerHTML = sizes.map(sz => {
       const isUnavailable = newProductUnavailableSizes.includes(sz);
       if (isUnavailable) {
         return `
@@ -1614,6 +1718,39 @@
     updateDashboardStats();
   }
 
+  async function syncProductsToCloud() {
+    if (window.PleatedVault) {
+      await window.PleatedVault.set('pleated_local_products', currentDBProducts);
+      await window.PleatedVault.set('pleated_cached_products', currentDBProducts);
+    } else {
+      try {
+        localStorage.setItem('pleated_local_products', JSON.stringify(currentDBProducts));
+        localStorage.setItem('pleated_cached_products', JSON.stringify(currentDBProducts));
+      } catch(e) {}
+    }
+
+    const sbSecret = getAdminSecret();
+    try {
+      await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/products.json', {
+        method: 'POST',
+        headers: {
+          'apikey': sbSecret,
+          'Authorization': 'Bearer ' + sbSecret,
+          'Content-Type': 'application/json',
+          'x-upsert': 'true'
+        },
+        body: JSON.stringify(currentDBProducts)
+      });
+    } catch(e) {}
+
+    const b2AppKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
+    fetch('/api/b2-storage?action=save-products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ products: currentDBProducts, appKey: b2AppKey })
+    }).catch(() => {});
+  }
+
   function renderDBProductsList() {
     const list = document.getElementById('adminProductsList');
     if (!list) return;
@@ -1629,13 +1766,14 @@
       const totalImages = imgs.length;
 
       const imgThumbnail = firstImg
-        ? `<img src="${firstImg}" style="width:52px; height:52px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" onerror="this.onerror=null; this.src='archive-snapshot.svg';">`
-        : `<div style="width:52px; height:52px; border-radius:6px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; background:var(--muted); font-weight:600;">N/A</div>`;
+        ? `<img src="${firstImg}" style="width:56px; height:56px; object-fit:cover; border-radius:6px; border:1px solid var(--border);" onerror="this.onerror=null; this.src='archive-snapshot.svg';">`
+        : `<div style="width:56px; height:56px; border-radius:6px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; background:var(--muted); font-weight:600;">N/A</div>`;
 
+      const pSizes = Array.isArray(p.sizes) && p.sizes.length > 0 ? p.sizes : STANDARD_SIZES;
       const unavail = getUnavailableSizes(p);
-      const isAllOut = STANDARD_SIZES.every(sz => unavail.includes(sz));
+      const isAllOut = pSizes.every(sz => unavail.includes(sz));
 
-      const sizeButtonsHTML = STANDARD_SIZES.map(sz => {
+      const sizeButtonsHTML = pSizes.map(sz => {
         const isUnavailable = unavail.includes(sz);
         if (isUnavailable) {
           return `
@@ -1652,6 +1790,40 @@
         }
       }).join('');
 
+      const hasDiscount = Number(p.discount_price) > 0 && Number(p.discount_price) < Number(p.price);
+      const priceHTML = hasDiscount
+        ? `<del style="color:var(--muted-foreground); font-family:var(--font-mono); margin-right:6px;">৳${Number(p.price).toLocaleString()}</del><strong style="color:#16a34a; font-family:var(--font-mono);">৳${Number(p.discount_price).toLocaleString()}</strong>`
+        : `<strong style="color:var(--foreground); font-family:var(--font-mono);">৳${Number(p.price || 0).toLocaleString()}</strong>`;
+
+      const colorsHTML = Array.isArray(p.colors) && p.colors.length > 0
+        ? `<div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:12px; font-weight:600; color:var(--muted-foreground);">Color Variants (${p.colors.length}):</div>
+            ${p.colors.map((c, ci) => {
+              const cSizes = Array.isArray(c.sizes) && c.sizes.length > 0 ? c.sizes : pSizes;
+              const cUnavail = Array.isArray(c.unavailable_sizes) ? c.unavailable_sizes : [];
+              const cDisc = Number(c.discount_price) > 0 && Number(c.discount_price) < Number(c.price || p.price);
+              return `
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px; background:var(--muted); border-radius:6px;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <span style="width:18px; height:18px; border-radius:50%; background:${c.hex || '#4A352E'}; border:1px solid var(--border); display:inline-block;"></span>
+                    <span style="font-size:12.5px; font-weight:600;">${c.name || 'Color'}</span>
+                    <span style="font-size:11px; color:var(--muted-foreground); font-family:var(--font-mono);">${c.hex || ''}</span>
+                    <span style="font-size:11.5px; font-family:var(--font-mono);">${cDisc ? `৳${Number(c.discount_price).toLocaleString()}` : `৳${Number(c.price || p.price).toLocaleString()}`}</span>
+                  </div>
+                  <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    ${cSizes.map(csz => {
+                      const cOut = cUnavail.includes(csz);
+                      return cOut
+                        ? `<button type="button" onclick="toggleVariantSize('${p.id}', ${ci}, '${csz}')" class="ui-btn ui-btn-sm" style="height:26px; padding:0 8px; background:rgba(220,38,38,0.12); color:#dc2626; border:1px solid rgba(220,38,38,0.3); font-family:var(--font-mono);"><span style="text-decoration:line-through;">${csz}</span> ✕</button>`
+                        : `<button type="button" onclick="toggleVariantSize('${p.id}', ${ci}, '${csz}')" class="ui-btn ui-btn-outline ui-btn-sm" style="height:26px; padding:0 8px; font-family:var(--font-mono);">${csz} <span style="color:#16a34a;">✓</span></button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`
+        : '';
+
       return `
         <div style="border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
@@ -1662,25 +1834,177 @@
                   ${p.name} <span style="font-weight:400; font-size:12px; color:var(--muted-foreground); font-family:var(--font-mono);">(${p.code || 'N/A'})</span>
                 </div>
                 <div style="margin-top:3px; font-size:12.5px; color:var(--muted-foreground);">
-                  <strong style="color:var(--foreground); font-family:var(--font-mono);">৳${Number(p.price || 0).toLocaleString()}</strong>
-                  · ${p.category || 'Uncategorized'} · ${totalImages} assets
+                  ${priceHTML} · ${p.category || 'Uncategorized'} · ${totalImages} assets
                 </div>
               </div>
             </div>
-            <button onclick="deleteDBProduct('${p.id}')" class="ui-btn ui-btn-outline ui-btn-sm" style="color:var(--destructive);">Delete Piece</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button onclick="openAddVariantModal('${p.id}')" class="ui-btn ui-btn-outline ui-btn-sm">+ Add Color Variant</button>
+              <button onclick="setDBProductDiscount('${p.id}')" class="ui-btn ui-btn-secondary ui-btn-sm">Set Discount</button>
+              <button onclick="deleteDBProduct('${p.id}')" class="ui-btn ui-btn-outline ui-btn-sm" style="color:var(--destructive);">Delete</button>
+            </div>
           </div>
 
           <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span style="font-size:12px; font-weight:500; color:var(--muted-foreground);">Sizes:</span>
+              <span style="font-size:12px; font-weight:500; color:var(--muted-foreground);">Base Sizes:</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">${sizeButtonsHTML}</div>
               ${isAllOut ? '<span class="ui-badge ui-badge-danger">ALL SIZES OUT</span>' : ''}
             </div>
             <span id="sizeStatus_${p.id}" style="font-size:12px; color:var(--muted-foreground);"></span>
           </div>
+          ${colorsHTML}
         </div>
       `;
     }).join('');
+  }
+
+  async function setDBProductDiscount(productId) {
+    const p = currentDBProducts.find(item => item.id === productId);
+    if (!p) return;
+    const val = prompt(`Enter discounted price in ৳ for "${p.name}" (Original: ৳${p.price}). Enter 0 or leave blank to remove discount:`, p.discount_price || '');
+    if (val === null) return;
+    const num = Number(val.trim());
+    if (num > 0 && num < Number(p.price)) {
+      p.discount_price = num;
+      if (Array.isArray(p.colors)) {
+        p.colors.forEach(c => { c.discount_price = num; });
+      }
+    } else {
+      delete p.discount_price;
+      if (Array.isArray(p.colors)) {
+        p.colors.forEach(c => { delete c.discount_price; });
+      }
+    }
+    renderDBProductsList();
+    await syncProductsToCloud();
+  }
+
+  async function toggleVariantSize(productId, colorIdx, sz) {
+    const p = currentDBProducts.find(item => item.id === productId);
+    if (!p || !Array.isArray(p.colors) || !p.colors[colorIdx]) return;
+    const col = p.colors[colorIdx];
+    if (!Array.isArray(col.unavailable_sizes)) col.unavailable_sizes = [];
+    const idx = col.unavailable_sizes.indexOf(sz);
+    if (idx !== -1) col.unavailable_sizes.splice(idx, 1);
+    else col.unavailable_sizes.push(sz);
+    renderDBProductsList();
+    await syncProductsToCloud();
+  }
+
+  function openAddVariantModal(productId) {
+    const p = currentDBProducts.find(item => item.id === productId);
+    if (!p) return;
+    document.getElementById('variantProductId').value = productId;
+    document.getElementById('variantModalTitle').textContent = `Add Color Variant — ${p.name}`;
+    document.getElementById('varColorName').value = '';
+    document.getElementById('varColorHex').value = '#EFECE4';
+    document.getElementById('varColorHexPicker').value = '#EFECE4';
+    document.getElementById('varPrice').value = '';
+    document.getElementById('varDiscountPrice').value = '';
+    document.getElementById('varSizes').value = (Array.isArray(p.sizes) ? p.sizes.join(', ') : 'S, M, L, XL');
+    ['varImg1','varImg2','varImg3','varImg4','varImg5'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    document.getElementById('addVariantModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeAddVariantModal(e) {
+    if (e && e.target && e.target.closest('.order-detail-card') && !e.target.closest('.order-detail-close')) return;
+    document.getElementById('addVariantModal')?.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  async function uploadSingleFileToCDN(file) {
+    const sbSecret = getAdminSecret();
+    const base64Data = await readFileAsBase64(file);
+    const safeFileName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    try {
+      const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
+      const byteChars = atob(cleanBase64);
+      const byteNumbers = new Array(byteChars.length);
+      for (let b = 0; b < byteChars.length; b++) byteNumbers[b] = byteChars.charCodeAt(b);
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'image/jpeg' });
+
+      const sbRes = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/' + safeFileName, {
+        method: 'POST',
+        headers: {
+          'apikey': sbSecret,
+          'Authorization': 'Bearer ' + sbSecret,
+          'Content-Type': 'image/jpeg',
+          'x-upsert': 'true'
+        },
+        body: blob
+      });
+      if (sbRes.ok) {
+        return 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/' + safeFileName;
+      }
+    } catch(e) {}
+    return base64Data || 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg';
+  }
+
+  async function saveColorVariant() {
+    const productId = document.getElementById('variantProductId').value;
+    const p = currentDBProducts.find(item => item.id === productId);
+    if (!p) return;
+
+    const colorName = document.getElementById('varColorName').value.trim();
+    const colorHex = document.getElementById('varColorHex').value.trim() || '#2A231B';
+    const varPrice = Number(document.getElementById('varPrice').value) || Number(p.price);
+    const varDisc = Number(document.getElementById('varDiscountPrice').value) || undefined;
+    const varSizes = parseCustomSizes(document.getElementById('varSizes').value);
+
+    if (!colorName) {
+      alert('Please enter a Color Name.');
+      return;
+    }
+
+    const btn = document.getElementById('saveVariantBtn');
+    btn.textContent = 'Uploading Variant...'; btn.disabled = true;
+
+    try {
+      const files = ['varImg1','varImg2','varImg3','varImg4','varImg5']
+        .map(id => document.getElementById(id)?.files?.[0])
+        .filter(Boolean);
+      const urls = [];
+      for (const f of files) {
+        urls.push(await uploadSingleFileToCDN(f));
+      }
+      if (urls.length === 0) {
+        urls.push(p.img || 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg');
+      }
+
+      if (!Array.isArray(p.colors)) {
+        p.colors = [{
+          name: p.color_name || 'Default',
+          hex: p.color_hex || '#4A352E',
+          price: p.price,
+          discount_price: p.discount_price,
+          sizes: Array.isArray(p.sizes) ? p.sizes : STANDARD_SIZES,
+          unavailable_sizes: getUnavailableSizes(p),
+          images: Array.isArray(p.images) ? p.images : [p.img]
+        }];
+      }
+
+      p.colors.push({
+        name: colorName,
+        hex: colorHex,
+        price: varPrice,
+        discount_price: varDisc,
+        sizes: varSizes,
+        unavailable_sizes: [],
+        images: urls
+      });
+
+      renderDBProductsList();
+      await syncProductsToCloud();
+      closeAddVariantModal();
+      alert(`Added color variant "${colorName}" to ${p.name}!`);
+    } finally {
+      btn.textContent = 'Save Color Variant →'; btn.disabled = false;
+    }
   }
 
   async function toggleDBProductSize(productId, size) {
@@ -1747,8 +2071,12 @@
     const name = document.getElementById('addName').value.trim();
     const code = document.getElementById('addCode').value.trim();
     const price = Number(document.getElementById('addPrice').value);
+    const discountPrice = Number(document.getElementById('addDiscountPrice')?.value || 0);
     const category = document.getElementById('addCategory').value.trim();
-    const desc = document.getElementById('addDesc').value.trim();
+    const colorName = document.getElementById('addColorName')?.value.trim() || '';
+    const colorHex = document.getElementById('addColorHex')?.value.trim() || '#4A352E';
+    const customSizes = parseCustomSizes(document.getElementById('addCustomSizes')?.value || 'S, M, L, XL');
+    const desc = (document.getElementById('addDesc').value.trim()) || PERMANENT_DEFAULT_DESC;
 
     const fileInputs = [
       document.getElementById('addImg1'),
@@ -1765,8 +2093,8 @@
       }
     });
 
-    if (!name || !code || !price || !category || !desc) {
-      alert("Please fill in Name, Code, Price, Category, and Description.");
+    if (!name || !code || !price || !category) {
+      alert("Please fill in Name, Code, Original Price, and Category.");
       return;
     }
 
@@ -1775,64 +2103,15 @@
 
     try {
       let uploadedImageUrls = [];
-      const sbSecret = getAdminSecret();
-
       for (const item of selectedFiles) {
-        const base64Data = await readFileAsBase64(item.file);
-        const safeFileName = Date.now() + '_' + item.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        let finalUrl = null;
-
-        try {
-          const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
-          const byteChars = atob(cleanBase64);
-          const byteNumbers = new Array(byteChars.length);
-          for (let b = 0; b < byteChars.length; b++) byteNumbers[b] = byteChars.charCodeAt(b);
-          const byteArray = new Uint8Array(byteNumbers);
-          const blob = new Blob([byteArray], { type: 'image/jpeg' });
-
-          const sbRes = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/' + safeFileName, {
-            method: 'POST',
-            headers: {
-              'apikey': sbSecret,
-              'Authorization': 'Bearer ' + sbSecret,
-              'Content-Type': 'image/jpeg',
-              'x-upsert': 'true'
-            },
-            body: blob
-          });
-
-          if (sbRes.ok) {
-            finalUrl = 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/' + safeFileName;
-          }
-        } catch(e) {}
-
-        if (!finalUrl) {
-          try {
-            const b2AppKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
-            const b2Res = await fetch('/api/b2-storage?action=upload', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                fileName: safeFileName,
-                fileData: base64Data,
-                mimeType: 'image/jpeg',
-                appKey: b2AppKey
-              })
-            });
-            const b2Json = await b2Res.json();
-            if (b2Json.url || b2Json.s3Url) {
-              finalUrl = b2Json.url || b2Json.s3Url;
-            }
-          } catch(e) {}
-        }
-
-        uploadedImageUrls.push(finalUrl || base64Data || 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg');
+        uploadedImageUrls.push(await uploadSingleFileToCDN(item.file));
       }
 
       if (uploadedImageUrls.length === 0) {
         uploadedImageUrls.push('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg');
       }
 
+      const validDiscount = (discountPrice > 0 && discountPrice < price) ? discountPrice : undefined;
       const initialDetails = JSON.stringify({ unavailable_sizes: newProductUnavailableSizes });
 
       const newProductItem = {
@@ -1840,6 +2119,18 @@
         name,
         code,
         price,
+        discount_price: validDiscount,
+        sizes: customSizes,
+        unavailable_sizes: [...newProductUnavailableSizes],
+        colors: colorName ? [{
+          name: colorName,
+          hex: colorHex,
+          price,
+          discount_price: validDiscount,
+          sizes: customSizes,
+          unavailable_sizes: [...newProductUnavailableSizes],
+          images: uploadedImageUrls
+        }] : undefined,
         category,
         images: uploadedImageUrls,
         img: uploadedImageUrls[0],
@@ -1849,29 +2140,7 @@
       };
 
       currentDBProducts.unshift(newProductItem);
-
-      if (window.PleatedVault) {
-        await window.PleatedVault.set('pleated_local_products', currentDBProducts);
-        await window.PleatedVault.set('pleated_cached_products', currentDBProducts);
-      } else {
-        try {
-          localStorage.setItem('pleated_local_products', JSON.stringify(currentDBProducts));
-          localStorage.setItem('pleated_cached_products', JSON.stringify(currentDBProducts));
-        } catch(e) {}
-      }
-
-      try {
-        await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/pleated-assets/products.json', {
-          method: 'POST',
-          headers: {
-            'apikey': sbSecret,
-            'Authorization': 'Bearer ' + sbSecret,
-            'Content-Type': 'application/json',
-            'x-upsert': 'true'
-          },
-          body: JSON.stringify(currentDBProducts)
-        });
-      } catch(e) {}
+      await syncProductsToCloud();
 
       try {
         if (window.pleatedSupabase) {
@@ -1880,7 +2149,7 @@
             code: newProductItem.code,
             name: newProductItem.name,
             category: newProductItem.category,
-            price: newProductItem.price,
+            price: validDiscount || newProductItem.price,
             img: newProductItem.img,
             description: newProductItem.description,
             details: initialDetails
@@ -1888,18 +2157,14 @@
         }
       } catch(e) {}
 
-      const b2AppKey = document.getElementById('b2AppKey')?.value.trim() || localStorage.getItem('pleated_b2_app_key') || '';
-      fetch('/api/b2-storage?action=save-products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ products: currentDBProducts, appKey: b2AppKey })
-      }).catch(() => {});
-
       document.getElementById('addName').value = '';
       document.getElementById('addCode').value = '';
       document.getElementById('addPrice').value = '';
+      if (document.getElementById('addDiscountPrice')) document.getElementById('addDiscountPrice').value = '';
+      if (document.getElementById('addColorName')) document.getElementById('addColorName').value = '';
+      if (document.getElementById('addCustomSizes')) document.getElementById('addCustomSizes').value = 'S, M, L, XL';
       fileInputs.forEach(input => input.value = '');
-      document.getElementById('addDesc').value = '';
+      document.getElementById('addDesc').value = PERMANENT_DEFAULT_DESC;
       newProductUnavailableSizes = [];
       renderNewProductSizes();
 
@@ -2668,6 +2933,11 @@
   window.openAdminOrderDetail = openAdminOrderDetail;
   window.closeAdminOrderDetail = closeAdminOrderDetail;
   window.toggleNewProductSize = toggleNewProductSize;
+  window.setDBProductDiscount = setDBProductDiscount;
+  window.toggleVariantSize = toggleVariantSize;
+  window.openAddVariantModal = openAddVariantModal;
+  window.closeAddVariantModal = closeAddVariantModal;
+  window.saveColorVariant = saveColorVariant;
   window.removeRestockLead = removeRestockLead;
   window.clearRestockLeads = clearRestockLeads;
 

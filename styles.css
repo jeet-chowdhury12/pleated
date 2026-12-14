@@ -1586,3 +1586,62 @@ footer nav a:hover { color: var(--espresso); }
   background: var(--espresso);
   box-shadow: 0 0 0 2px var(--ivory), 0 0 0 3.5px var(--espresso);
 }
+
+/* ==========================================================================
+   DISCOUNT PRICING & ECOMMERCE-3 COLOR SWATCHES
+   ========================================================================== */
+.price-strike {
+  text-decoration: line-through;
+  color: var(--stone);
+  margin-right: 8px;
+  font-weight: 400;
+}
+.price-sale {
+  color: var(--espresso);
+  font-weight: 600;
+}
+.discount-pill {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--espresso);
+  color: var(--ivory);
+  padding: 2px 7px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.color-swatch-section {
+  margin-bottom: 18px;
+}
+.color-swatch-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--walnut);
+  margin-bottom: 10px;
+}
+.color-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.color-swatch-circle {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(42, 35, 27, 0.3);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.color-swatch-circle:hover {
+  transform: scale(1.1);
+}
+.color-swatch-circle.active {
+  box-shadow: 0 0 0 2.5px var(--ivory), 0 0 0 4px var(--espresso);
+}

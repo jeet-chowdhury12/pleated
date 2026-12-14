@@ -4,6 +4,8 @@ let liveShopCategories = ["All"];
 // Modal Carousel & Touch State
 let activeModalImages = [];
 let activeModalIndex = 0;
+let activeModalProduct = null;
+let activeModalColorIndex = 0;
 let modalTouchStartX = 0;
 let modalTouchEndX = 0;
 let selectedGarmentSize = "M"; // Default selection
@@ -264,6 +266,60 @@ window.cardPrevImage = function(productId, total) {
   window.cardSetImage(productId, curr - 1, total);
 };
 
+const cardColorIndexMap = {};
+
+function getEffectivePrice(price, discountPrice) {
+  const p = Number(price) || 0;
+  const d = Number(discountPrice) || 0;
+  return (d > 0 && d < p) ? d : p;
+}
+
+function formatPriceHTML(price, discountPrice, showBadge = false) {
+  const p = Number(price) || 0;
+  const d = Number(discountPrice) || 0;
+  if (d > 0 && d < p) {
+    const pct = Math.round(((p - d) / p) * 100);
+    return `<del class="price-strike">৳${p.toLocaleString()}</del><span class="price-sale">৳${d.toLocaleString()}</span>${showBadge ? `<span class="discount-pill">-${pct}%</span>` : ''}`;
+  }
+  return `<span>৳${p.toLocaleString()}</span>`;
+}
+
+window.cardSelectColor = function(productId, colorIdx) {
+  const p = liveShopProducts.find(item => item.id === productId);
+  if (!p || !Array.isArray(p.colors) || !p.colors[colorIdx]) return;
+  cardColorIndexMap[productId] = colorIdx;
+  cardImageIndexMap[productId] = 0;
+
+  const col = p.colors[colorIdx];
+  const imgs = (Array.isArray(col.images) && col.images.length > 0) ? col.images : (p.images || [p.img || 'logo.JPEG']);
+
+  const mediaEl = document.getElementById('cardMedia_' + productId);
+  if (mediaEl) {
+    mediaEl.querySelectorAll('img').forEach(el => el.remove());
+    const imgMarkup = imgs.map((src, idx) => `
+      <img src="${src}" alt="${p.name || 'Product'}" loading="lazy" decoding="async" width="400" height="500" style="opacity: ${idx === 0 ? '1' : '0'};" onerror="this.onerror=null; this.src='https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg';">
+    `).join('');
+    mediaEl.insertAdjacentHTML('afterbegin', imgMarkup);
+
+    const prevBtn = mediaEl.querySelector('.brioni-card-prev');
+    const nextBtn = mediaEl.querySelector('.brioni-card-next');
+    if (prevBtn) prevBtn.setAttribute('onclick', `event.stopPropagation(); cardPrevImage('${productId}', ${imgs.length})`);
+    if (nextBtn) nextBtn.setAttribute('onclick', `event.stopPropagation(); cardNextImage('${productId}', ${imgs.length})`);
+  }
+
+  const priceEl = document.getElementById('cardPrice_' + productId);
+  if (priceEl) {
+    priceEl.innerHTML = formatPriceHTML(col.price || p.price, col.discount_price !== undefined ? col.discount_price : p.discount_price);
+  }
+
+  const dotsEl = document.getElementById('cardDots_' + productId);
+  if (dotsEl) {
+    dotsEl.querySelectorAll('.brioni-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === colorIdx);
+    });
+  }
+};
+
 function displayProducts(items) {
   const productGrid = document.getElementById('productGrid') || document.getElementById('shopProductGrid');
   if (!productGrid) return;
@@ -274,7 +330,14 @@ function displayProducts(items) {
   }
 
   productGrid.innerHTML = items.map(p => {
-    const imgArray = typeof window.parseProductImages === 'function' ? window.parseProductImages(p) : (p.images || [p.img || 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg']);
+    const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
+    const activeColorIdx = cardColorIndexMap[p.id] || 0;
+    const activeColor = hasColors ? (p.colors[activeColorIdx] || p.colors[0]) : null;
+
+    const imgArray = (activeColor && Array.isArray(activeColor.images) && activeColor.images.length > 0)
+      ? activeColor.images
+      : (typeof window.parseProductImages === 'function' ? window.parseProductImages(p) : (p.images || [p.img || 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg']));
+
     const totalImgs = imgArray.length;
     cardImageIndexMap[p.id] = 0;
 
@@ -287,28 +350,49 @@ function displayProducts(items) {
       imgHTML = `<img src="https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg" alt="Pleated Archive" loading="lazy" decoding="async" width="400" height="500" style="opacity: 1;">`;
     }
 
-    const unavail = window.getUnavailableSizes(p);
-    const isAllOut = ['S', 'M', 'L', 'XL'].every(s => unavail.includes(s));
+    const sizesList = (activeColor && Array.isArray(activeColor.sizes) && activeColor.sizes.length > 0)
+      ? activeColor.sizes
+      : (Array.isArray(p.sizes) && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L', 'XL']);
+    const unavail = (activeColor && Array.isArray(activeColor.unavailable_sizes))
+      ? activeColor.unavailable_sizes
+      : window.getUnavailableSizes(p);
+    const isAllOut = sizesList.every(s => unavail.includes(s));
     const isSaved = window.getWishlist().includes(p.id);
+
+    const effPrice = activeColor && activeColor.price ? activeColor.price : p.price;
+    const effDiscount = activeColor && activeColor.discount_price !== undefined ? activeColor.discount_price : p.discount_price;
 
     const arrowsHTML = totalImgs > 1 ? `
       <button type="button" class="brioni-card-arrow brioni-card-prev" onclick="event.stopPropagation(); cardPrevImage('${p.id}', ${totalImgs})" aria-label="Previous image">‹</button>
       <button type="button" class="brioni-card-arrow brioni-card-next" onclick="event.stopPropagation(); cardNextImage('${p.id}', ${totalImgs})" aria-label="Next image">›</button>
     ` : '';
 
-    const dotsHTML = totalImgs > 1 ? `
-      <div class="brioni-card-dots" id="cardDots_${p.id}">
-        ${imgArray.map((_, i) => `
-          <button type="button" class="brioni-dot ${i === 0 ? 'active' : ''}" onclick="event.stopPropagation(); cardSetImage('${p.id}', ${i}, ${totalImgs})" aria-label="Image ${i + 1}"></button>
-        `).join('')}
-      </div>
-    ` : `
-      <div class="brioni-card-dots">
-        <span class="brioni-dot active"></span>
-      </div>
-    `;
+    let dotsHTML = '';
+    if (hasColors) {
+      dotsHTML = `
+        <div class="brioni-card-dots" id="cardDots_${p.id}">
+          ${p.colors.map((c, ci) => `
+            <button type="button" class="brioni-dot ${ci === activeColorIdx ? 'active' : ''}" style="background:${c.hex || '#4A352E'};" title="${c.name || 'Color'}" onclick="event.stopPropagation(); cardSelectColor('${p.id}', ${ci})" aria-label="Color ${c.name || ci + 1}"></button>
+          `).join('')}
+        </div>
+      `;
+    } else if (totalImgs > 1) {
+      dotsHTML = `
+        <div class="brioni-card-dots" id="cardDots_${p.id}">
+          ${imgArray.map((_, i) => `
+            <button type="button" class="brioni-dot ${i === 0 ? 'active' : ''}" onclick="event.stopPropagation(); cardSetImage('${p.id}', ${i}, ${totalImgs})" aria-label="Image ${i + 1}"></button>
+          `).join('')}
+        </div>
+      `;
+    } else {
+      dotsHTML = `
+        <div class="brioni-card-dots">
+          <span class="brioni-dot active"></span>
+        </div>
+      `;
+    }
 
-    const badgeText = isAllOut ? 'SOLD OUT' : 'NEW ARRIVAL';
+    const badgeText = isAllOut ? 'SOLD OUT' : ((Number(effDiscount) > 0 && Number(effDiscount) < Number(effPrice)) ? 'ARCHIVE OFFER' : 'NEW ARRIVAL');
 
     return `
       <article class="brioni-card" onclick="openProductModal('${p.id}')">
@@ -320,7 +404,7 @@ function displayProducts(items) {
         </div>
         <div class="brioni-card-info">
           <h3 class="brioni-card-title">${p.name || 'Untitled'}</h3>
-          <div class="brioni-card-price">৳${Number(p.price || 0).toLocaleString()}</div>
+          <div class="brioni-card-price" id="cardPrice_${p.id}">${formatPriceHTML(effPrice, effDiscount)}</div>
           ${dotsHTML}
         </div>
       </article>
@@ -448,6 +532,12 @@ window.openProductModal = function(id) {
               <span id="pdModalCode" class="product-modal-code"></span>
             </div>
 
+            <!-- ECOMMERCE 3: COLOR SWATCH SELECTOR -->
+            <div class="color-swatch-section" id="pdModalColorSection" style="display:none;">
+              <div class="color-swatch-label">Color: <strong id="pdModalColorName" style="color:var(--espresso);"></strong></div>
+              <div class="color-swatch-row" id="pdModalColorsRow"></div>
+            </div>
+
             <!-- Size Selector Pills -->
             <div class="size-picker-section" id="pdModalSizeSection">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
@@ -562,19 +652,90 @@ window.openProductModal = function(id) {
   if (!activeModalImages || activeModalImages.length === 0) activeModalImages = ['https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg'];
   activeModalIndex = 0;
 
-  updateModalImageDisplay();
+  activeModalProduct = item;
+  activeModalColorIndex = cardColorIndexMap[item.id] || 0;
 
-  document.getElementById('pdModalCat').textContent = `★ ${item.category || 'Archival Series'}`;
+  document.getElementById('pdModalCat').textContent = `${item.category || 'Archival Series'}`;
   document.getElementById('pdModalName').textContent = item.name || 'Untitled';
-  document.getElementById('pdModalPrice').textContent = `৳${Number(item.price || 0).toLocaleString()}`;
   document.getElementById('pdModalCode').textContent = `CODE: ${item.code || 'N/A'}`;
   
   const descEl = document.getElementById('pdModalDesc');
-  descEl.textContent = item.description || 'Custom crafted heavy silhouette built for timeless character.';
+  descEl.textContent = item.description || 'Size & fit. -\n• Regular fit\n• Long sleeves\n• Ribbed hem and cuffs\n• 380 GSM\n\nDetails & Care. -\nKnitted texture crafted from 80% Acrylic and 20% Nylon.\n\nDelivery and Returns. -\nReturns on exchanges are accepted only at the time of delivery in the presence of the delivery personnel and only for defective products or size related issues.';
   descEl.classList.add('collapsed');
   document.getElementById('pdDescToggleBtn').textContent = '+';
 
-  // Render sizes with crossed-out styling for unavailable options
+  renderModalVariantState();
+
+  const overlay = document.getElementById('productDetailOverlay');
+  overlay.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => { overlay.classList.add('active'); }, 10);
+};
+
+window.selectModalColor = function(colorIdx) {
+  activeModalColorIndex = colorIdx;
+  renderModalVariantState();
+};
+
+function renderModalVariantState() {
+  const item = activeModalProduct;
+  if (!item) return;
+
+  const hasColors = Array.isArray(item.colors) && item.colors.length > 0;
+  const activeColor = hasColors ? (item.colors[activeModalColorIndex] || item.colors[0]) : null;
+
+  // Render Color Swatch Circles (Ecommerce 3)
+  const colorSection = document.getElementById('pdModalColorSection');
+  const colorNameEl = document.getElementById('pdModalColorName');
+  const colorsRow = document.getElementById('pdModalColorsRow');
+  if (colorSection && colorsRow) {
+    if (hasColors) {
+      colorSection.style.display = 'block';
+      if (colorNameEl) colorNameEl.textContent = activeColor.name || 'Standard';
+      colorsRow.innerHTML = item.colors.map((c, idx) => `
+        <button type="button"
+          class="color-swatch-circle ${idx === activeModalColorIndex ? 'active' : ''}"
+          style="background:${c.hex || '#4A352E'};"
+          title="${c.name || 'Color'}"
+          aria-label="Select color ${c.name || idx + 1}"
+          onclick="selectModalColor(${idx})"></button>
+      `).join('');
+    } else {
+      colorSection.style.display = 'none';
+    }
+  }
+
+  // Update Gallery Images
+  activeModalImages = (activeColor && Array.isArray(activeColor.images) && activeColor.images.length > 0)
+    ? activeColor.images
+    : (typeof window.parseProductImages === 'function' ? window.parseProductImages(item) : (item.images || [item.img || 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg']));
+  if (!activeModalImages || activeModalImages.length === 0) {
+    activeModalImages = ['https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg'];
+  }
+  activeModalIndex = 0;
+  updateModalImageDisplay();
+
+  // Update Price & Discount
+  const basePrice = activeColor && activeColor.price ? activeColor.price : item.price;
+  const discPrice = activeColor && activeColor.discount_price !== undefined ? activeColor.discount_price : item.discount_price;
+  const effectivePrice = getEffectivePrice(basePrice, discPrice);
+  const priceEl = document.getElementById('pdModalPrice');
+  if (priceEl) priceEl.innerHTML = formatPriceHTML(basePrice, discPrice, true);
+
+  // Update Sizes & Availability
+  const allSizes = (activeColor && Array.isArray(activeColor.sizes) && activeColor.sizes.length > 0)
+    ? activeColor.sizes
+    : (Array.isArray(item.sizes) && item.sizes.length > 0 ? item.sizes : ['S', 'M', 'L', 'XL']);
+  const unavailableSizes = (activeColor && Array.isArray(activeColor.unavailable_sizes))
+    ? activeColor.unavailable_sizes
+    : window.getUnavailableSizes(item);
+  const availableSizes = allSizes.filter(s => !unavailableSizes.includes(s));
+  const isSoldOut = availableSizes.length === 0;
+
+  if (!availableSizes.includes(selectedGarmentSize)) {
+    selectedGarmentSize = availableSizes.includes('M') ? 'M' : (availableSizes[0] || null);
+  }
+
   const sizesRow = document.getElementById('pdModalSizesRow');
   const sizeNote = document.getElementById('pdModalSizeNote');
   if (sizesRow) {
@@ -598,7 +759,7 @@ window.openProductModal = function(id) {
 
   if (sizeNote) {
     if (unavailableSizes.length > 0 && availableSizes.length > 0) {
-      sizeNote.textContent = `${unavailableSizes.join(', ')} crossed out (out of stock)`;
+      sizeNote.textContent = `${unavailableSizes.join(', ')} out of stock`;
     } else if (availableSizes.length === 0) {
       sizeNote.textContent = `All sizes out of stock`;
     } else {
@@ -606,17 +767,17 @@ window.openProductModal = function(id) {
     }
   }
 
-  // Configure Add to Slip action
   const addBtn = document.getElementById('pdModalAddBtn');
   if (addBtn) {
+    const itemTitle = activeColor ? `${item.name} — ${activeColor.name}` : item.name;
     if (!isSoldOut && selectedGarmentSize) {
       addBtn.disabled = false;
       addBtn.style.opacity = '1';
       addBtn.style.cursor = 'pointer';
-      addBtn.textContent = `Add to Slip — Selected Size: ${selectedGarmentSize}`;
+      addBtn.textContent = `Add to Bag — Size ${selectedGarmentSize} (৳${effectivePrice.toLocaleString()})`;
       addBtn.onclick = () => {
         closeProductModal();
-        window.addToSlipWithSize(item.name, item.price || 0, item.code, selectedGarmentSize);
+        window.addToSlipWithSize(itemTitle, effectivePrice, item.code, selectedGarmentSize);
       };
     } else {
       addBtn.disabled = true;
@@ -626,12 +787,7 @@ window.openProductModal = function(id) {
       addBtn.onclick = null;
     }
   }
-
-  const overlay = document.getElementById('productDetailOverlay');
-  overlay.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-  setTimeout(() => { overlay.classList.add('active'); }, 10);
-};
+}
 
 window.closeProductModal = function() {
   const overlay = document.getElementById('productDetailOverlay');
@@ -648,8 +804,14 @@ window.selectModalSize = function(buttonEl, size) {
   document.querySelectorAll('#pdModalSizesRow .size-pill').forEach(btn => btn.classList.remove('active'));
   buttonEl.classList.add('active');
   const addBtn = document.getElementById('pdModalAddBtn');
-  if (addBtn) {
-    addBtn.textContent = `Add to Slip — Selected Size: ${selectedGarmentSize}`;
+  if (addBtn && activeModalProduct) {
+    const hasColors = Array.isArray(activeModalProduct.colors) && activeModalProduct.colors.length > 0;
+    const activeColor = hasColors ? (activeModalProduct.colors[activeModalColorIndex] || activeModalProduct.colors[0]) : null;
+    const effPrice = getEffectivePrice(
+      activeColor && activeColor.price ? activeColor.price : activeModalProduct.price,
+      activeColor && activeColor.discount_price !== undefined ? activeColor.discount_price : activeModalProduct.discount_price
+    );
+    addBtn.textContent = `Add to Bag — Size ${selectedGarmentSize} (৳${effPrice.toLocaleString()})`;
   }
 };
 
