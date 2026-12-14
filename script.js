@@ -653,55 +653,65 @@ window.updateCheckoutTotal = function() {
 function injectCheckoutModal() {
   if (document.getElementById('checkoutOverlayModal')) return;
   const modalHTML = `
-    <div id="checkoutOverlayModal" style="position:fixed; inset:0; background:rgba(43,38,32,0.85); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px; opacity:0; transition:opacity 0.35s ease;">
-      <div id="checkoutModalContent" style="background:#FAF6ED; width:100%; max-width:560px; max-height:90vh; max-height:90dvh; overflow-y:auto; border:2px solid var(--ink); padding:32px; box-shadow:0 25px 60px rgba(0,0,0,0.4); position:relative; font-family:var(--mono);">
-        <button onclick="closeCheckoutModal()" aria-label="Close checkout" style="position:absolute; top:14px; right:14px; background:none; border:none; width:44px; height:44px; min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer; color:var(--ink);">✕</button>
-        <div style="font-family:var(--stamp); font-size:11px; text-transform:uppercase; color:var(--rust); margin-bottom:6px;">★ Secure Dispatch & Payment</div>
-        <h2 style="font-family:var(--display); font-size:28px; margin:0 0 20px;">Complete Your Order</h2>
+    <div id="checkoutOverlayModal" style="position:fixed; inset:0; background:rgba(42,35,27,0.78); backdrop-filter:blur(4px); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px; opacity:0; transition:opacity 0.35s ease;">
+      <div id="checkoutModalContent" style="background:#F5F1E8; width:100%; max-width:560px; max-height:90vh; max-height:90dvh; overflow-y:auto; border:1px solid #A2917F; padding:32px; box-shadow:0 28px 70px rgba(0,0,0,0.38); position:relative; font-family:var(--mono); color:#2A231B;">
+        <button onclick="closeCheckoutModal()" aria-label="Close checkout" style="position:absolute; top:14px; right:14px; background:none; border:1px solid rgba(42,35,27,0.2); width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer; color:#2A231B;">✕</button>
+        <div style="font-family:var(--mono); font-size:10.5px; letter-spacing:0.2em; text-transform:uppercase; color:#85746D; margin-bottom:6px;">Atelier Dispatch &amp; Settlement</div>
+        <h2 style="font-family:var(--display); font-size:30px; font-weight:600; margin:0 0 20px; color:#2A231B;">Complete Your Order</h2>
         
-        <div id="checkoutSummaryList" style="margin-bottom:20px; border-bottom:1px dashed var(--line); padding-bottom:14px;"></div>
+        <div id="checkoutSummaryList" style="margin-bottom:20px; border-bottom:1px solid rgba(133,116,109,0.28); padding-bottom:14px;"></div>
 
         <div style="margin-bottom:14px;">
-          <input id="modalCustName" type="text" placeholder="Full Name *" required style="width:100%; padding:13px; margin-bottom:10px; border:1.5px solid var(--ink); background:#fff; font-size:16px; font-family:var(--mono); box-sizing:border-box;">
-          <input id="modalCustPhone" type="tel" placeholder="Phone Number (e.g. 017XXXXXXXX) *" required style="width:100%; padding:13px; margin-bottom:10px; border:1.5px solid var(--ink); background:#fff; font-size:16px; font-family:var(--mono); box-sizing:border-box;">
-          <input id="modalCustEmail" type="email" placeholder="Email Address (Optional or name@example.com)" style="width:100%; padding:13px; margin-bottom:10px; border:1.5px solid var(--ink); background:#fff; font-size:16px; font-family:var(--mono); box-sizing:border-box;">
-          <textarea id="modalCustAddress" rows="2" placeholder="Full Delivery Address (Street, City, Area) *" required style="width:100%; padding:13px; margin-bottom:14px; border:1.5px solid var(--ink); background:#fff; font-size:16px; font-family:var(--mono); box-sizing:border-box;"></textarea>
+          <input id="modalCustName" type="text" placeholder="Full Name *" required style="width:100%; padding:12px 14px; margin-bottom:10px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
+          <input id="modalCustPhone" type="tel" placeholder="Phone Number (e.g. 017XXXXXXXX) *" required style="width:100%; padding:12px 14px; margin-bottom:10px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
+          <input id="modalCustEmail" type="email" placeholder="Email Address (Optional or name@example.com)" style="width:100%; padding:12px 14px; margin-bottom:10px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
+          <textarea id="modalCustAddress" rows="2" placeholder="Full Delivery Address (Street, City, Area) *" required style="width:100%; padding:12px 14px; margin-bottom:12px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;"></textarea>
         </div>
 
-        <div style="margin-bottom:20px;">
-          <label style="display:block; font-weight:700; text-transform:uppercase; font-size:11.5px; margin-bottom:8px;">Delivery Location:</label>
-          <select id="modalShipping" onchange="updateCheckoutTotal()" style="width:100%; padding:13px; border:1.5px solid var(--ink); background:#fff; font-size:16px; font-family:var(--mono); box-sizing:border-box;">
+        <div style="margin-bottom:16px; padding:12px; border:1px solid rgba(133,116,109,0.28); background:#FAF8F3;">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:12px; color:#2A231B;">
+            <input type="checkbox" id="modalGiftWrap" onchange="document.getElementById('modalGiftNoteWrap').style.display = this.checked ? 'block' : 'none';" style="accent-color:#2A231B; width:15px; height:15px;">
+            <span><strong>Complimentary Archival Gift Wrapping &amp; Card</strong></span>
+          </label>
+          <div id="modalGiftNoteWrap" style="display:none; margin-top:10px;">
+            <input id="modalGiftNote" type="text" placeholder="Optional handwritten card message..." style="width:100%; padding:10px 12px; border:1px solid rgba(42,35,27,0.22); background:#fff; font-size:13px; font-family:var(--mono); box-sizing:border-box;">
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <label style="display:block; font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:0.12em; color:#52453C; margin-bottom:8px;">Delivery Location</label>
+          <select id="modalShipping" onchange="updateCheckoutTotal()" style="width:100%; padding:12px 14px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
             <option value="80">Inside Dhaka (৳80)</option>
             <option value="120">Outside Dhaka (৳120)</option>
           </select>
         </div>
 
         <div style="margin-bottom:20px;">
-          <label style="display:block; font-weight:700; text-transform:uppercase; font-size:11.5px; margin-bottom:8px;">Select Payment Method:</label>
+          <label style="display:block; font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:0.12em; color:#52453C; margin-bottom:8px;">Payment Method</label>
           <div style="display:flex; flex-direction:column; gap:10px;">
-            <label style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#F0EAD6; padding:12px; border:1.5px solid var(--ink);">
-              <input type="radio" name="modalPayMethod" value="zinipay" checked>
+            <label style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#ECE6D9; padding:12px; border:1px solid #2A231B;">
+              <input type="radio" name="modalPayMethod" value="zinipay" checked style="accent-color:#2A231B;">
               <div>
-                <strong style="font-size:13px;">Pay using bKash, Nagad or Rocket (Online)</strong>
-                <div style="font-size:10.5px; color:var(--ink-soft); margin-top:2px;">Instant secure checkout landing page</div>
+                <strong style="font-size:13px;">bKash, Nagad or Rocket (Online)</strong>
+                <div style="font-size:10.5px; color:#52453C; margin-top:2px;">Instant encrypted settlement</div>
               </div>
             </label>
-            <label style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#fff; padding:12px; border:1.5px solid var(--line);">
-              <input type="radio" name="modalPayMethod" value="cod">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#FAF8F3; padding:12px; border:1px solid rgba(133,116,109,0.3);">
+              <input type="radio" name="modalPayMethod" value="cod" style="accent-color:#2A231B;">
               <div>
                 <strong style="font-size:13px;">Cash on Delivery (COD)</strong>
-                <div style="font-size:10.5px; color:var(--ink-soft); margin-top:2px;">Pay in cash upon physical doorstep delivery</div>
+                <div style="font-size:10.5px; color:#85746D; margin-top:2px;">Settle in cash upon doorstep delivery</div>
               </div>
             </label>
           </div>
         </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:16px; font-weight:700; margin-bottom:20px; border-top:1px dashed var(--line); padding-top:14px;">
-          <span>TOTAL AMOUNT:</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:16px; font-weight:600; margin-bottom:20px; border-top:1px solid rgba(133,116,109,0.28); padding-top:14px;">
+          <span>TOTAL AMOUNT</span>
           <span id="modalTotalAmount">৳0</span>
         </div>
 
-        <button id="modalSubmitBtn" onclick="processFinalCheckout()" class="btn-stamp" style="width:100%; padding:16px; font-size:13px; cursor:pointer; text-align:center;">Proceed to Secure Payment →</button>
+        <button id="modalSubmitBtn" onclick="processFinalCheckout()" class="btn-stamp" style="width:100%; padding:16px; font-size:12px; cursor:pointer; text-align:center;">Proceed to Settlement →</button>
       </div>
     </div>
   `;
@@ -749,6 +759,8 @@ window.processFinalCheckout = async function() {
   const rawAddress = document.getElementById('modalCustAddress')?.value.trim();
   const payMethod = document.querySelector('input[name="modalPayMethod"]:checked')?.value || 'zinipay';
   const shippingFee = Number(document.getElementById('modalShipping')?.value || 80);
+  const giftWrap = Boolean(document.getElementById('modalGiftWrap')?.checked);
+  const giftNote = (document.getElementById('modalGiftNote')?.value || '').trim().substring(0, 200);
 
   if (!rawName || !rawPhone || !rawAddress) {
     alert('Please fill in your Name, Phone Number, and Delivery Address.');
@@ -795,7 +807,9 @@ window.processFinalCheckout = async function() {
       address, 
       items: cart, 
       payment_method: payMethod,
-      delivery_charge: shippingFee
+      delivery_charge: shippingFee,
+      gift_wrap: giftWrap,
+      gift_note: giftNote
     },
     created_at: new Date().toISOString()
   };
@@ -846,6 +860,7 @@ window.processFinalCheckout = async function() {
           '🚚 *Delivery Fee:* ৳' + shippingFee + '\n' +
           '📌 *Status:* ' + (isZini ? 'Redirecting to Gateway...' : 'Cash on Delivery (Pending)') + '\n\n' +
           '📦 *Items Ordered:*\n' + itemsList + '\n\n' +
+          (giftWrap ? ('🎁 *Gift Wrap:* Yes' + (giftNote ? ' — "' + giftNote + '"' : '') + '\n\n') : '') +
           '💰 *Total Amount:* ৳' + totalAmount.toLocaleString();
 
         fetch('https://api.telegram.org/bot' + PLEATED_CONFIG.TELEGRAM_BOT_TOKEN + '/sendMessage', {
@@ -932,3 +947,18 @@ window.processFinalCheckout = async function() {
     submitBtn.textContent = 'Proceed to Secure Payment →';
   }
 };
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!window.location.pathname.includes('admin')) {
+    if (!document.getElementById('atelierConciergeBtn')) {
+      const btn = document.createElement('a');
+      btn.id = 'atelierConciergeBtn';
+      btn.className = 'concierge-float';
+      btn.href = PLEATED_CONFIG.INSTAGRAM_URL;
+      btn.target = '_blank';
+      btn.rel = 'noopener';
+      btn.innerHTML = '<span>Atelier Concierge</span><span>→</span>';
+      document.body.appendChild(btn);
+    }
+  }
+});

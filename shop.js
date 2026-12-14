@@ -108,21 +108,74 @@ async function initLiveShop() {
     `).join('');
   }
 
-  displayProducts(liveShopProducts);
+let activeShopCategory = 'All';
+const WISHLIST_STORAGE_KEY = 'pleated_wishlist_v1';
+
+window.getWishlist = function() {
+  try { return JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || '[]'); }
+  catch (e) { return []; }
+};
+
+window.updateWardrobeBadge = function() {
+  const count = window.getWishlist().length;
+  const el = document.getElementById('wardrobeCount');
+  if (el) el.textContent = count;
+};
+
+window.toggleWishlist = function(productId, btnEl) {
+  let list = window.getWishlist();
+  const idx = list.indexOf(productId);
+  if (idx !== -1) {
+    list.splice(idx, 1);
+  } else {
+    list.push(productId);
+  }
+  localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(list));
+  window.updateWardrobeBadge();
+  if (btnEl) {
+    const saved = list.includes(productId);
+    btnEl.classList.toggle('saved', saved);
+    btnEl.innerHTML = saved ? '♥' : '♡';
+  }
+  window.applyShopFilters();
+};
+
+window.applyShopFilters = function() {
+  let items = [...liveShopProducts];
+
+  if (activeShopCategory !== 'All') {
+    items = items.filter(p => (p.category || '').toLowerCase() === activeShopCategory.toLowerCase());
+  }
+
+  const inStockOnly = document.getElementById('shopInStockOnly')?.checked;
+  if (inStockOnly) {
+    items = items.filter(p => {
+      const unavail = window.getUnavailableSizes(p);
+      return !['S', 'M', 'L', 'XL'].every(s => unavail.includes(s));
+    });
+  }
+
+  const sortVal = document.getElementById('shopSortSelect')?.value || 'newest';
+  if (sortVal === 'price-asc') {
+    items.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+  } else if (sortVal === 'price-desc') {
+    items.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+  }
+
+  displayProducts(items);
+};
+
+  window.updateWardrobeBadge();
+  window.applyShopFilters();
 }
 
 window.filterProducts = function(category) {
-  document.querySelectorAll('.filter-btn').forEach(btn => {
+  activeShopCategory = category;
+  document.querySelectorAll('#shopFilterBar .filter-btn').forEach(btn => {
     if (btn.textContent === category) btn.classList.add('active');
     else btn.classList.remove('active');
   });
-
-  if (category === 'All') {
-    displayProducts(liveShopProducts);
-  } else {
-    const filtered = liveShopProducts.filter(p => (p.category || '').toLowerCase() === category.toLowerCase());
-    displayProducts(filtered);
-  }
+  window.applyShopFilters();
 };
 
 window.getUnavailableSizes = function(product) {
@@ -180,10 +233,12 @@ function displayProducts(items) {
     const unavail = window.getUnavailableSizes(p);
     const isAllOut = ['S', 'M', 'L', 'XL'].every(s => unavail.includes(s));
     const hasOutSizes = unavail.length > 0 && !isAllOut;
+    const isSaved = window.getWishlist().includes(p.id);
 
     return `
       <div class="tag-card" onclick="openProductModal('${p.id}')">
         <div class="tag-hole"></div>
+        <button type="button" class="wishlist-heart-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); toggleWishlist('${p.id}', this)" title="Save to Private Wardrobe" aria-label="Save to Private Wardrobe">${isSaved ? '♥' : '♡'}</button>
         <div class="tag-cat">${p.category || 'Archive'}</div>
         <h3 class="tag-name">${p.name || 'Untitled'}</h3>
         <p class="tag-desc">${p.description || ''}</p>
@@ -195,7 +250,7 @@ function displayProducts(items) {
           <span class="tag-code">${p.code || ''}</span>
         </div>
         <button onclick="event.stopPropagation(); openProductModal('${p.id}')" class="add-btn">
-          ${isAllOut ? '★ Archive Locked — Sold Out' : (hasOutSizes ? 'Select Size (Some Out)' : 'View & Select Size')}
+          ${isAllOut ? 'Archive Locked — Sold Out' : (hasOutSizes ? 'Select Size (Some Out)' : 'View & Select Size')}
         </button>
       </div>
     `;
@@ -328,9 +383,12 @@ window.openProductModal = function(id) {
 
             <!-- Size Selector Pills -->
             <div class="size-picker-section" id="pdModalSizeSection">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
                 <div class="size-picker-label" style="margin-bottom:0;">Select Tailored Size:</div>
-                <span id="pdModalSizeNote" style="font-size:10px; color:var(--rust); font-family:var(--mono); font-weight:600;"></span>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span id="pdModalSizeNote" style="font-size:10px; color:var(--rust); font-family:var(--mono); font-weight:600;"></span>
+                  <button type="button" onclick="openSizeGuideModal()" class="size-guide-trigger">Size Guide</button>
+                </div>
               </div>
               <div class="size-pills-row" id="pdModalSizesRow">
                 <!-- Dynamically injected sizes with cross options -->
@@ -340,13 +398,34 @@ window.openProductModal = function(id) {
             <!-- Description with Expandable Plus Button -->
             <div class="product-modal-desc-wrap">
               <div class="desc-header-row">
-                <span class="desc-heading">Garment Story & Specs</span>
+                <span class="desc-heading">Garment Story &amp; Specs</span>
                 <button type="button" id="pdDescToggleBtn" onclick="toggleModalDescription()" class="desc-toggle-btn" aria-label="Expand story">+</button>
               </div>
               <p id="pdModalDesc" class="product-modal-desc collapsed"></p>
             </div>
+
+            <!-- Fabric Care & Authenticity Provenance -->
+            <details class="atelier-accordion">
+              <summary><span>Fabric Care &amp; Provenance</span><span>+</span></summary>
+              <div class="atelier-accordion-body">
+                <strong>Atelier Standard:</strong> Heavyweight combed knit &amp; archival construction.<br>
+                <strong>Care:</strong> Wash cold, gently &amp; inside-out. Lay flat to dry in shade. Do not wring or tumble dry to preserve ribbed collar &amp; cuff tension.
+              </div>
+            </details>
+
+            <!-- Exchange & Delivery Policy -->
+            <details class="atelier-accordion" style="margin-bottom:18px;">
+              <summary><span>Delivery &amp; Exchange Policy</span><span>+</span></summary>
+              <div class="atelier-accordion-body">
+                <strong>Dhaka Dispatch:</strong> 24–48 hours (৳80) · <strong>Nationwide:</strong> 3–5 business days (৳120).<br>
+                <strong>Exchanges:</strong> Accepted at delivery in presence of courier for size or defect adjustments, subject to archive availability.
+              </div>
+            </details>
             
             <button id="pdModalAddBtn" class="btn-stamp modal-cta-btn">Add to Slip</button>
+            <a href="https://www.instagram.com/pleated_vintage/" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--stone); text-decoration:underline;">
+              Atelier Concierge Inquiry →
+            </a>
           </div>
         </div>
       </div>
@@ -566,5 +645,110 @@ window.closeFullscreenLightbox = function(e) {
     if (!document.getElementById('productDetailOverlay')?.classList.contains('active')) {
       document.body.style.overflow = '';
     }
+  }
+};
+
+// 4. SIZE GUIDE & MEASUREMENT CHART MODAL
+window.openSizeGuideModal = function() {
+  if (!document.getElementById('sizeGuideOverlay')) {
+    const html = `
+      <div id="sizeGuideOverlay" class="product-modal-backdrop" style="z-index: 6500;" onclick="closeSizeGuideModal(event)">
+        <div style="background:var(--ivory); border:1px solid var(--camel); width:100%; max-width:540px; padding:28px; position:relative; box-shadow:0 24px 60px rgba(0,0,0,0.35);" onclick="event.stopPropagation()">
+          <button type="button" class="product-modal-close" onclick="closeSizeGuideModal(event)" aria-label="Close size guide">✕</button>
+          <div class="eyebrow" style="margin-bottom:6px;">Tailoring Measurements</div>
+          <h3 style="font-family:var(--display); font-size:28px; font-weight:600; margin:0 0 8px; color:var(--espresso);">Garment Size Guide</h3>
+          <p style="font-size:12.5px; color:var(--stone); margin:0 0 14px; line-height:1.6;">
+            Measured flat in inches (with ±0.5" natural knit tolerance). Relaxed heritage drape.
+          </p>
+          <table class="size-guide-table">
+            <thead>
+              <tr>
+                <th>Size</th>
+                <th>Chest (in)</th>
+                <th>Length (in)</th>
+                <th>Shoulder (in)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>S</strong></td><td>40"</td><td>26.5"</td><td>17.5"</td></tr>
+              <tr><td><strong>M</strong></td><td>42"</td><td>27.5"</td><td>18.5"</td></tr>
+              <tr><td><strong>L</strong></td><td>44"</td><td>28.5"</td><td>19.5"</td></tr>
+              <tr><td><strong>XL</strong></td><td>46"</td><td>29.5"</td><td>20.5"</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', html);
+  }
+  const el = document.getElementById('sizeGuideOverlay');
+  el.style.display = 'flex';
+  setTimeout(() => el.classList.add('active'), 10);
+};
+
+window.closeSizeGuideModal = function(e) {
+  if (e && e.target && e.target.closest && !e.target.closest('.product-modal-close') && e.target.id !== 'sizeGuideOverlay') return;
+  const el = document.getElementById('sizeGuideOverlay');
+  if (el) {
+    el.classList.remove('active');
+    setTimeout(() => { el.style.display = 'none'; }, 250);
+  }
+};
+
+// 5. PRIVATE WARDROBE / SAVED WISHLIST MODAL
+window.openWardrobeModal = function() {
+  if (!document.getElementById('wardrobeOverlay')) {
+    const html = `
+      <div id="wardrobeOverlay" class="product-modal-backdrop" style="z-index: 6000;" onclick="closeWardrobeModal(event)">
+        <div style="background:var(--ivory); border:1px solid var(--camel); width:100%; max-width:620px; max-height:86dvh; overflow-y:auto; padding:28px; position:relative; box-shadow:0 24px 60px rgba(0,0,0,0.35);" onclick="event.stopPropagation()">
+          <button type="button" class="product-modal-close" onclick="closeWardrobeModal(event)" aria-label="Close wardrobe">✕</button>
+          <div class="eyebrow" style="margin-bottom:6px;">Private Wardrobe</div>
+          <h3 style="font-family:var(--display); font-size:28px; font-weight:600; margin:0 0 16px; color:var(--espresso);">Saved Pieces</h3>
+          <div id="wardrobeListBody"></div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', html);
+  }
+
+  const savedIds = window.getWishlist();
+  const savedItems = liveShopProducts.filter(p => savedIds.includes(p.id));
+  const body = document.getElementById('wardrobeListBody');
+  if (body) {
+    if (savedItems.length === 0) {
+      body.innerHTML = `<p style="font-family:var(--mono); font-size:12.5px; color:var(--stone); padding:24px 0; text-align:center;">Your Private Wardrobe is empty. Tap ♡ on any piece to save it here.</p>`;
+    } else {
+      body.innerHTML = savedItems.map(p => {
+        const imgs = typeof window.parseProductImages === 'function' ? window.parseProductImages(p) : [p.img || 'archive-snapshot.svg'];
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0; border-bottom:1px solid var(--line);">
+            <div style="display:flex; align-items:center; gap:12px; cursor:pointer;" onclick="closeWardrobeModal(); openProductModal('${p.id}')">
+              <img src="${imgs[0] || 'archive-snapshot.svg'}" alt="${p.name}" style="width:56px; height:70px; object-fit:cover; border:1px solid var(--line);">
+              <div>
+                <div style="font-family:var(--display); font-size:18px; font-weight:600; color:var(--espresso);">${p.name}</div>
+                <div style="font-family:var(--mono); font-size:12px; color:var(--walnut);">৳${Number(p.price || 0).toLocaleString()} · ${p.code}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-stamp" style="padding:8px 14px; font-size:10px;" onclick="closeWardrobeModal(); openProductModal('${p.id}')">Select Size</button>
+              <button type="button" class="filter-btn" style="border:1px solid var(--line-strong); padding:8px 10px;" onclick="toggleWishlist('${p.id}'); openWardrobeModal();">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  const el = document.getElementById('wardrobeOverlay');
+  el.style.display = 'flex';
+  setTimeout(() => el.classList.add('active'), 10);
+};
+
+window.closeWardrobeModal = function(e) {
+  if (e && e.target && e.target.closest && !e.target.closest('.product-modal-close') && e.target.id !== 'wardrobeOverlay') return;
+  const el = document.getElementById('wardrobeOverlay');
+  if (el) {
+    el.classList.remove('active');
+    setTimeout(() => { el.style.display = 'none'; }, 250);
   }
 };

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Track Order — PLEATED.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Libre+Franklin:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=29">
+</head>
+<body>
+
+<div class="page-transition-overlay" id="pageTransition"></div>
+
+<div class="fullscreen-menu" id="fullscreenMenu">
+  <button class="menu-close-btn" id="menuCloseBtn" aria-label="Close menu">✕</button>
+  <div class="menu-items-container">
+    <a href="index.html" class="menu-item-link transition-link">Home</a>
+    <a href="shop.html" class="menu-item-link transition-link">Collection</a>
+    <a href="about.html" class="menu-item-link transition-link">Philosophy</a>
+    <a href="journal.html" class="menu-item-link transition-link">Journal</a>
+    <a href="track.html" class="menu-item-link transition-link">Track Order</a>
+    <a href="admin.html" class="menu-item-link transition-link">Admin Ledger</a>
+  </div>
+  <div class="menu-footer-note">PLEATED. ATELIER — EST. 2026</div>
+</div>
+
+<header id="siteHeader" class="scrolled">
+  <div class="wrap nav">
+    <div class="nav-left">
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+      </button>
+    </div>
+
+    <a href="index.html" class="brandmark transition-link" aria-label="PLEATED Home">
+      <span class="brand-wordmark">PLEATED.</span>
+      <span class="brand-submark">Atelier &amp; Archive</span>
+    </a>
+
+    <button class="cart-btn" id="cartOpenBtn" aria-haspopup="dialog">
+      Bag <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<main style="padding: 144px 22px 96px; max-width: 720px; margin: 0 auto;">
+  <div class="eyebrow">Dispatch Ledger</div>
+  <h1 style="font-family:var(--display); font-weight:500; font-size:clamp(36px, 5.5vw, 52px); margin:0 0 14px; color:var(--espresso);">
+    Track Your Order
+  </h1>
+  <p style="font-size:15px; line-height:1.7; color:var(--walnut); margin:0 0 28px;">
+    Enter your invoice reference (e.g. <code style="font-family:var(--mono);">ORD-472924</code>) to check live fulfillment and dispatch status.
+  </p>
+
+  <form onsubmit="event.preventDefault(); lookupOrderStatus();" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px;">
+    <input type="text" id="trackOrderInput" placeholder="ORD-XXXXXX" required style="flex:1; min-width:220px; padding:14px 16px; border:1px solid var(--line-strong); background:#FAF8F3; font-family:var(--mono); font-size:14px; color:var(--espresso); text-transform:uppercase;">
+    <button type="submit" id="trackSearchBtn" class="btn-stamp" style="padding:14px 28px;">Locate Order →</button>
+  </form>
+
+  <div id="trackResultBox"></div>
+</main>
+
+<footer>
+  <div class="wrap" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:18px;">
+    <span class="word">© 2026 PLEATED. Atelier &amp; Archive</span>
+    <nav>
+      <a href="shop.html" class="transition-link">Collection</a>
+      <a href="about.html" class="transition-link">Philosophy</a>
+      <a href="journal.html" class="transition-link">Journal</a>
+      <a href="track.html" class="transition-link">Track Order</a>
+      <a href="admin.html" class="transition-link" style="opacity:0.45;">Ledger</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-label="Shopping bag">
+  <div class="receipt-top"></div>
+  <div class="drawer-head">
+    <h3>Order Slip</h3>
+    <button class="drawer-close" id="drawerClose" aria-label="Close bag">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody">
+    <div class="drawer-empty">Your order slip is empty.<br>Select a piece built to endure.</div>
+  </div>
+  <div class="drawer-foot">
+    <div class="drawer-total"><span>TOTAL</span><span id="cartTotal">৳0</span></div>
+    <button class="checkout-btn" id="checkoutBtn" disabled>Proceed to Checkout</button>
+  </div>
+</aside>
+
+<script src="script.js?v=29"></script>
+<script>
+  async function lookupOrderStatus() {
+    const rawCode = (document.getElementById('trackOrderInput')?.value || '').trim().toUpperCase();
+    const box = document.getElementById('trackResultBox');
+    const btn = document.getElementById('trackSearchBtn');
+    if (!rawCode || !box) return;
+
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
+    box.innerHTML = `<div style="padding:24px; border:1px solid var(--line); background:#FAF8F3; font-family:var(--mono); font-size:12.5px; color:var(--stone);">Consulting archive ledger...</div>`;
+
+    let order = null;
+
+    if (window.pleatedSupabase) {
+      try {
+        const { data } = await window.pleatedSupabase
+          .from('orders')
+          .select('order_code, customer_name, total_amount, status, shipping_address, created_at')
+          .eq('order_code', rawCode)
+          .limit(1);
+        if (data && data.length > 0) order = data[0];
+      } catch(e) {}
+    }
+
+    if (!order) {
+      try {
+        const local = JSON.parse(localStorage.getItem('pleated_orders_v1') || '[]');
+        order = local.find(o => (o.order_code || o.id || '').toUpperCase() === rawCode) || null;
+      } catch(e) {}
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Locate Order →';
+
+    if (!order) {
+      box.innerHTML = `
+        <div style="padding:28px; border:1px solid var(--line-strong); background:#FAF8F3; font-family:var(--mono); font-size:13px; color:var(--walnut);">
+          No dispatch record found for <strong>${rawCode}</strong>. Please verify your invoice code or contact our Atelier Concierge.
+        </div>
+      `;
+      return;
+    }
+
+    const statusStr = (order.status || 'pending').toLowerCase();
+    const isPaid = statusStr === 'paid' || statusStr === 'shipped';
+    const isShipped = statusStr === 'shipped';
+    let ship = order.shipping_address || {};
+    if (typeof ship === 'string') { try { ship = JSON.parse(ship); } catch(e) { ship = {}; } }
+    const items = Array.isArray(ship.items) ? ship.items : [];
+    const firstName = (order.customer_name || ship.name || 'Valued Client').split(' ')[0];
+
+    box.innerHTML = `
+      <div style="border:1px solid var(--camel); background:#FAF8F3; padding:28px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; padding-bottom:18px; border-bottom:1px solid var(--line); margin-bottom:22px;">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">Invoice ${order.order_code}</div>
+            <h2 style="font-family:var(--display); font-size:28px; font-weight:600; margin:0; color:var(--espresso);">Prepared for ${firstName}</h2>
+          </div>
+          <div style="font-family:var(--mono); font-size:11px; padding:6px 12px; background:var(--espresso); color:var(--ivory); letter-spacing:0.12em; text-transform:uppercase;">
+            ${statusStr.replace('_', ' ')}
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:24px; font-family:var(--mono); font-size:11px;">
+          <div style="padding:12px; border:1px solid var(--espresso); background:var(--espresso); color:var(--ivory);">
+            <div>01. Logged</div>
+            <div style="opacity:0.75; margin-top:4px;">${new Date(order.created_at || Date.now()).toLocaleDateString()}</div>
+          </div>
+          <div style="padding:12px; border:1px solid ${isPaid ? 'var(--espresso)' : 'var(--line)'}; background:${isPaid ? 'var(--espresso)' : 'transparent'}; color:${isPaid ? 'var(--ivory)' : 'var(--stone)'};">
+            <div>02. Confirmed</div>
+            <div style="opacity:0.75; margin-top:4px;">${isPaid ? 'Verified' : (statusStr.includes('cod') ? 'COD Upon Delivery' : 'Awaiting')}</div>
+          </div>
+          <div style="padding:12px; border:1px solid ${isShipped ? 'var(--espresso)' : 'var(--line)'}; background:${isShipped ? 'var(--espresso)' : 'transparent'}; color:${isShipped ? 'var(--ivory)' : 'var(--stone)'};">
+            <div>03. Dispatched</div>
+            <div style="opacity:0.75; margin-top:4px;">${isShipped ? 'In Transit' : 'In Atelier'}</div>
+          </div>
+        </div>
+
+        <div style="font-family:var(--mono); font-size:12px; margin-bottom:16px;">
+          ${items.map(i => `
+            <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line);">
+              <span>${i.name} (${i.code || 'N/A'}) · Size ${i.size || 'M'} × ${i.qty || 1}</span>
+              <span>৳${((Number(i.price) || 0) * (i.qty || 1)).toLocaleString()}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:15px; font-weight:600; color:var(--espresso);">
+          <span>TOTAL SETTLEMENT</span>
+          <span>৳${Number(order.total_amount || 0).toLocaleString()}</span>
+        </div>
+      </div>
+    `;
+  }
+</script>
+</body>
+</html>

@@ -3,169 +3,152 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<title>503 — Website Under Maintenance | PLEATED.</title>
+<title>PLEATED. — Tailored Heritage &amp; Archival Menswear</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;900&family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --paper: #FAF6ED;
-    --ink: #2B2620;
-    --ink-soft: #6A6156;
-    --rust: #A03218;
-    --line: #CFC5B8;
-    --display: 'Bitter', Georgia, serif;
-    --stamp: 'Special Elite', monospace;
-    --mono: 'IBM Plex Mono', monospace;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    min-height: 100%;
-    min-height: 100dvh;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--mono);
-  }
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background-image: radial-gradient(rgba(43, 38, 32, 0.06) 1px, transparent 1px);
-    background-size: 20px 20px;
-  }
-  .maintenance-card {
-    width: 100%;
-    max-width: 580px;
-    background: #FFFFFF;
-    border: 2px solid var(--ink);
-    box-shadow: 8px 8px 0 var(--ink);
-    padding: 36px 28px;
-    text-align: center;
-    position: relative;
-  }
-  .brand {
-    margin-bottom: 24px;
-    padding-bottom: 18px;
-    border-bottom: 1.5px dashed var(--line);
-  }
-  .brand-title {
-    font-family: var(--display);
-    font-weight: 900;
-    font-size: 30px;
-    letter-spacing: 5px;
-    margin: 0;
-    color: var(--ink);
-  }
-  .brand-sub {
-    font-family: var(--stamp);
-    font-size: 10px;
-    letter-spacing: 3px;
-    color: var(--rust);
-    margin-top: 4px;
-    text-transform: uppercase;
-  }
-  .error-badge {
-    display: inline-block;
-    background: var(--rust);
-    color: #FFFFFF;
-    font-family: var(--stamp);
-    font-size: 12px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    padding: 6px 14px;
-    border: 1.5px solid var(--ink);
-    margin-bottom: 18px;
-  }
-  h1 {
-    font-family: var(--display);
-    font-weight: 900;
-    font-size: clamp(26px, 5vw, 34px);
-    line-height: 1.15;
-    margin: 0 0 14px;
-    color: var(--ink);
-  }
-  .message {
-    font-size: 13.5px;
-    line-height: 1.7;
-    color: var(--ink-soft);
-    margin: 0 0 24px;
-  }
-  .error-box {
-    background: var(--paper);
-    border: 1.5px solid var(--ink);
-    padding: 14px 16px;
-    text-align: left;
-    font-size: 11.5px;
-    line-height: 1.6;
-    margin-bottom: 22px;
-  }
-  .error-box-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    border-bottom: 1px dashed var(--line);
-    padding: 4px 0;
-  }
-  .error-box-row:last-child {
-    border-bottom: none;
-  }
-  .error-label {
-    color: var(--ink-soft);
-    text-transform: uppercase;
-  }
-  .error-value {
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .error-value.code {
-    color: var(--rust);
-  }
-  .footer-note {
-    font-family: var(--stamp);
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
-    color: var(--ink-soft);
-    text-transform: uppercase;
-  }
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Libre+Franklin:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
-  <main class="maintenance-card" role="main">
-    <div class="brand">
-      <div class="brand-title">PLEATED<span style="color:var(--rust);">.</span></div>
-      <div class="brand-sub">Vintage Clothing Co. — Archive Workshop</div>
+
+<div class="intro-curtain">
+  <div class="intro-logo-text">PLEATED.</div>
+</div>
+
+<div class="page-transition-overlay" id="pageTransition"></div>
+
+<div class="fullscreen-menu" id="fullscreenMenu">
+  <button class="menu-close-btn" id="menuCloseBtn" aria-label="Close menu">✕</button>
+  <div class="menu-items-container">
+    <a href="index.html" class="menu-item-link transition-link">Home</a>
+    <a href="shop.html" class="menu-item-link transition-link">Collection</a>
+    <a href="about.html" class="menu-item-link transition-link">Philosophy</a>
+    <a href="journal.html" class="menu-item-link transition-link">Journal</a>
+    <a href="track.html" class="menu-item-link transition-link">Track Order</a>
+    <a href="admin.html" class="menu-item-link transition-link">Admin Ledger</a>
+  </div>
+  <div class="menu-footer-note">PLEATED. ATELIER — EST. 2026</div>
+</div>
+
+<header id="siteHeader">
+  <div class="wrap nav">
+    <div class="nav-left">
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+      </button>
     </div>
 
-    <div class="error-badge">Error 503 — Service Unavailable</div>
+    <a href="index.html" class="brandmark transition-link" aria-label="PLEATED Home">
+      <span class="brand-wordmark">PLEATED.</span>
+      <span class="brand-submark">Atelier &amp; Archive</span>
+    </a>
 
-    <h1>Website Under Maintenance</h1>
+    <button class="cart-btn" id="cartOpenBtn" aria-haspopup="dialog">
+      Bag <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
 
-    <p class="message">
-      Our storefront and garment archive are currently undergoing scheduled maintenance.
-      We will be back online shortly. Thank you for your patience.
-    </p>
+<div class="hero-sticky-container">
+  <div class="hero-video-wrap">
+    <video class="hero-video" autoplay muted loop playsinline preload="metadata" poster="archive-snapshot.svg">
+      <source src="video.mp4" type="video/mp4">
+    </video>
+    <div class="hero-video-scrim">
+      <div class="hero-video-kicker">Autumn / Winter Archive — Edition IV</div>
+      <h2 class="hero-video-heading">Understated Form.<br>Enduring Cloth.</h2>
+    </div>
+  </div>
+</div>
 
-    <div class="error-box" aria-label="Maintenance error details">
-      <div class="error-box-row">
-        <span class="error-label">Error Code</span>
-        <span class="error-value code">HTTP 503 (Service Unavailable)</span>
+<div class="main-content-runway">
+  <section class="section hero">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow pop-in-element pop-delay-1">Collection No. 04 — Est. 2026</div>
+        <h1 class="hero-title pop-in-element pop-delay-2">Not merely garments, a quiet <em>heritage.</em></h1>
+        <p class="lede pop-in-element pop-delay-3">
+          PLEATED reissues timeless silhouettes with disciplined tailoring — heavyweight natural yarns, measured drape, and quiet permanence. Made to be kept, never discarded.
+        </p>
+        <div class="hero-ctas pop-in-element pop-delay-3">
+          <a href="shop.html" class="btn-stamp transition-link">Explore Collection</a>
+          <a href="about.html" class="btn-interactive-story transition-link">
+            The Philosophy
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
       </div>
-      <div class="error-box-row">
-        <span class="error-label">Status</span>
-        <span class="error-value">Scheduled Maintenance</span>
-      </div>
-      <div class="error-box-row">
-        <span class="error-label">Storefront</span>
-        <span class="error-value">Temporarily Offline</span>
+
+      <div class="hero-frame pop-in-element pop-delay-2">
+        <div class="hero-frame-caption">
+          <span>Archive Plate 01</span>
+          <span>380 GSM Knit</span>
+        </div>
+        <div class="product-img-wrap product-img-container" style="margin-bottom:0;">
+          <img src="IMG_3556.JPEG" alt="Featured Garment" loading="eager" decoding="async" onerror="this.onerror=null; this.src='archive-snapshot.svg';">
+          <img src="archive-snapshot.svg" alt="Featured Garment Specification" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='logo.JPEG';" style="opacity:0; object-fit:contain;">
+        </div>
       </div>
     </div>
+  </section>
 
-    <div class="footer-note">PLEATED. VINTAGE WORKSHOP — BACK SOON</div>
-  </main>
+  <div class="wrap"><div class="stitch"></div></div>
+
+  <section class="section">
+    <div class="wrap">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:44px; flex-wrap:wrap; gap:20px;">
+        <div>
+          <div class="eyebrow">Curated Selection</div>
+          <h2 style="font-family:var(--display); font-weight:500; font-size:clamp(30px, 4.2vw, 44px); margin:0; color:var(--espresso);">Featured Pieces</h2>
+        </div>
+        <a href="shop.html" class="btn-interactive-story transition-link">View Full Archive →</a>
+      </div>
+      <div class="grid" id="productGrid"></div>
+    </div>
+  </section>
+
+  <section class="about-teaser">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow" style="color:var(--camel);">Tailoring &amp; Cloth</div>
+        <h3>Built to outlast the season.</h3>
+        <p>Every piece undergoes density inspection and archival finishing so its character deepens with years of wear.</p>
+      </div>
+      <a href="about.html" class="btn-stamp transition-link" style="background:var(--ivory); color:var(--espresso); border-color:var(--ivory);">Read Philosophy</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:18px;">
+      <span class="word">© 2026 PLEATED. Atelier &amp; Archive</span>
+      <nav>
+        <a href="shop.html" class="transition-link">Collection</a>
+        <a href="about.html" class="transition-link">Philosophy</a>
+        <a href="journal.html" class="transition-link">Journal</a>
+        <a href="track.html" class="transition-link">Track Order</a>
+        <a href="admin.html" class="transition-link" style="opacity:0.45;">Ledger</a>
+      </nav>
+    </div>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-label="Shopping bag">
+  <div class="receipt-top"></div>
+  <div class="drawer-head">
+    <h3>Order Slip</h3>
+    <button class="drawer-close" id="drawerClose" aria-label="Close bag">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody">
+    <div class="drawer-empty">Your order slip is empty.<br>Select a piece built to endure.</div>
+  </div>
+  <div class="drawer-foot">
+    <div class="drawer-total"><span>TOTAL</span><span id="cartTotal">৳0</span></div>
+    <button class="checkout-btn" id="checkoutBtn" disabled>Proceed to Checkout</button>
+  </div>
+</aside>
+
+<script src="script.js?v=29"></script>
+<script src="shop.js?v=29"></script>
 </body>
 </html>

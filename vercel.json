@@ -1,12 +1,8 @@
 {
-  "routes": [
+  "rewrites": [
     {
-      "src": "/((?!maintenance\\.html$).*)",
-      "dest": "/maintenance.html",
-      "status": 503
-    },
-    {
-      "handle": "filesystem"
+      "source": "/api/webhook",
+      "destination": "https://occlbnyyhnrslteklqgm.supabase.co/functions/v1/zinipay-webhook"
     }
   ]
 }
