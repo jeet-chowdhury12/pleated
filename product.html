@@ -34,7 +34,7 @@
       <span class="brand-submark">Menswear</span>
     </a>
     <button class="cart-btn" id="cartOpenBtn" aria-haspopup="dialog">
-      Bag <span class="cart-count" id="cartCount">0</span>
+      Cart <span class="cart-count" id="cartCount">0</span>
     </button>
   </div>
 </header>
@@ -63,11 +63,11 @@
 <aside class="drawer" id="drawer" role="dialog" aria-label="Shopping cart">
   <div class="receipt-top"></div>
   <div class="drawer-head">
-    <h3>Order Slip</h3>
+    <h3>Shopping Cart</h3>
     <button class="drawer-close" id="drawerClose" aria-label="Close cart">✕</button>
   </div>
   <div class="drawer-body" id="drawerBody">
-    <div class="drawer-empty">Your slip is empty.<br>Add something built to last.</div>
+    <div class="drawer-empty">Your cart is empty.<br>Select a piece built to last.</div>
   </div>
   <div class="drawer-foot">
     <div class="drawer-total"><span>TOTAL</span><span id="cartTotal">৳0</span></div>
@@ -145,7 +145,7 @@
             <div style="font-family:var(--stamp); font-size:11px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:8px; letter-spacing:0.1em;">Archive Specification</div>
             <p style="font-size:15px; color:var(--ink-soft); line-height:1.7; margin:0;">${specText}</p>
           </div>
-          <button class="btn-stamp" onclick="addToSlip('${product.name.replace(/'/g, "\\'")}', ${product.price}, '${product.code}')" style="width:100%; padding:16px; text-align:center;">Add to Slip / Cart</button>
+          <button class="btn-stamp" onclick="addToSlip('${product.name.replace(/'/g, "\\'")}', ${product.price}, '${product.code}')" style="width:100%; padding:16px; text-align:center;">Add to Cart</button>
         </div>
       </div>
     `;

@@ -583,7 +583,7 @@ function updateCartUI() {
   }
 
   if (cart.length === 0) {
-    drawerBody.innerHTML = `<div class="drawer-empty">Your slip is empty.<br>Add something built to last.</div>`;
+    drawerBody.innerHTML = `<div class="drawer-empty">Your cart is empty.<br>Select a piece built to last.</div>`;
     cartTotal.textContent = '৳0';
     if (checkoutBtn) {
       checkoutBtn.disabled = true;

@@ -579,7 +579,7 @@ window.openProductModal = function(id) {
               </div>
             </details>
             
-            <button id="pdModalAddBtn" class="btn-stamp modal-cta-btn">Add to Slip</button>
+            <button id="pdModalAddBtn" class="btn-stamp modal-cta-btn">Add to Cart</button>
             <a href="https://www.instagram.com/pleated_vintage/" target="_blank" rel="noopener" style="display:block; text-align:center; margin-top:10px; font-family:var(--mono); font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase; color:var(--stone); text-decoration:underline;">
               Atelier Concierge Inquiry →
             </a>
@@ -774,7 +774,7 @@ function renderModalVariantState() {
       addBtn.disabled = false;
       addBtn.style.opacity = '1';
       addBtn.style.cursor = 'pointer';
-      addBtn.textContent = `Add to Bag — Size ${selectedGarmentSize} (৳${effectivePrice.toLocaleString()})`;
+      addBtn.textContent = `Add to Cart — Size ${selectedGarmentSize} (৳${effectivePrice.toLocaleString()})`;
       addBtn.onclick = () => {
         closeProductModal();
         window.addToSlipWithSize(itemTitle, effectivePrice, item.code, selectedGarmentSize);
@@ -811,7 +811,7 @@ window.selectModalSize = function(buttonEl, size) {
       activeColor && activeColor.price ? activeColor.price : activeModalProduct.price,
       activeColor && activeColor.discount_price !== undefined ? activeColor.discount_price : activeModalProduct.discount_price
     );
-    addBtn.textContent = `Add to Bag — Size ${selectedGarmentSize} (৳${effPrice.toLocaleString()})`;
+    addBtn.textContent = `Add to Cart — Size ${selectedGarmentSize} (৳${effPrice.toLocaleString()})`;
   }
 };
 
