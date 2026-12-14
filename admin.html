@@ -937,6 +937,18 @@
             </div>
           </div>
 
+          <!-- Low Stock Alarm Card (Triggered when any size has <= 10 left) -->
+          <div id="lowStockAlertCard" class="ui-card" style="display:none; margin-bottom:20px; border-color:#d97706; background:rgba(217,119,6,0.06);">
+            <div class="ui-card-header" style="padding-bottom:8px;">
+              <div>
+                <h3 class="ui-card-title" style="color:#b45309;">⚠ Low Stock &amp; Stock-Out Alarm (10 or Fewer Remaining)</h3>
+                <p class="ui-card-desc">Restock these sizes soon — sizes at 0 automatically show Stock Out on the storefront.</p>
+              </div>
+              <button onclick="switchAdminTab('products')" class="ui-btn ui-btn-outline ui-btn-sm">Manage Stock →</button>
+            </div>
+            <div class="ui-card-body" id="lowStockAlertsList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+
           <div class="two-col-grid">
             <div class="ui-card">
               <div class="ui-card-header">
@@ -1525,6 +1537,51 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
         `).join('');
       }
     }
+
+    // Low Stock Alarm Scanner (<= 10 left)
+    const lowStockAlerts = [];
+    currentDBProducts.forEach(p => {
+      const pSizes = Array.isArray(p.sizes) && p.sizes.length > 0 ? p.sizes : STANDARD_SIZES;
+      if (Array.isArray(p.colors) && p.colors.length > 0) {
+        p.colors.forEach(c => {
+          const cSizes = Array.isArray(c.sizes) && c.sizes.length > 0 ? c.sizes : pSizes;
+          const map = c.stock_by_size || {};
+          cSizes.forEach(sz => {
+            if (map[sz] !== undefined && map[sz] !== null && map[sz] !== '') {
+              const qty = Number(map[sz]);
+              if (qty <= 10) {
+                lowStockAlerts.push({ name: p.name, color: c.name, size: sz, qty });
+              }
+            }
+          });
+        });
+      } else {
+        const map = p.stock_by_size || {};
+        pSizes.forEach(sz => {
+          if (map[sz] !== undefined && map[sz] !== null && map[sz] !== '') {
+            const qty = Number(map[sz]);
+            if (qty <= 10) {
+              lowStockAlerts.push({ name: p.name, color: null, size: sz, qty });
+            }
+          }
+        });
+      }
+    });
+
+    const alertCard = document.getElementById('lowStockAlertCard');
+    const alertList = document.getElementById('lowStockAlertsList');
+    if (alertCard && alertList) {
+      if (lowStockAlerts.length > 0) {
+        alertCard.style.display = 'block';
+        alertList.innerHTML = lowStockAlerts.map(a => `
+          <span class="ui-badge ${a.qty <= 0 ? 'ui-badge-danger' : 'ui-badge-warning'}" style="padding:5px 10px; font-family:var(--font-mono);">
+            ${a.name}${a.color ? ' (' + a.color + ')' : ''} · Size ${a.size}: ${a.qty <= 0 ? 'STOCK OUT (0)' : a.qty + ' left'}
+          </span>
+        `).join('');
+      } else {
+        alertCard.style.display = 'none';
+      }
+    }
   }
 
   async function loadCloudData() {
@@ -1609,19 +1666,15 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
 
     container.innerHTML = sizes.map(sz => {
       const isUnavailable = newProductUnavailableSizes.includes(sz);
-      if (isUnavailable) {
-        return `
-          <button type="button" onclick="toggleNewProductSize('${sz}')" class="ui-btn ui-btn-sm" style="background:rgba(220,38,38,0.12); color:#dc2626; border:1px solid rgba(220,38,38,0.3);">
-            <span>✕</span><span style="text-decoration:line-through;">${sz}</span><span>OUT</span>
+      const currVal = document.getElementById(`newStock_${sz}`)?.value ?? (isUnavailable ? 0 : 20);
+      return `
+        <div style="display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border:1px solid var(--border); border-radius:6px; background:var(--background);">
+          <button type="button" onclick="toggleNewProductSize('${sz}')" class="ui-btn ui-btn-sm" style="height:24px; padding:0 8px; ${isUnavailable ? 'background:rgba(220,38,38,0.12); color:#dc2626;' : 'background:transparent; color:#16a34a;'}">
+            <span style="${isUnavailable ? 'text-decoration:line-through;' : ''}">${sz}</span> ${isUnavailable ? 'OUT' : '✓'}
           </button>
-        `;
-      } else {
-        return `
-          <button type="button" onclick="toggleNewProductSize('${sz}')" class="ui-btn ui-btn-outline ui-btn-sm">
-            <span>${sz}</span><span style="color:#16a34a;">✓</span>
-          </button>
-        `;
-      }
+          <input type="number" min="0" id="newStock_${sz}" value="${currVal}" title="Stock quantity for ${sz}" style="width:54px; height:24px; padding:0 4px; border:1px solid var(--input); border-radius:4px; font-family:var(--font-mono); font-size:11.5px; text-align:center; background:var(--card); color:var(--foreground);">
+        </div>
+      `;
     }).join('');
   }
 
@@ -1774,20 +1827,18 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
       const isAllOut = pSizes.every(sz => unavail.includes(sz));
 
       const sizeButtonsHTML = pSizes.map(sz => {
-        const isUnavailable = unavail.includes(sz);
-        if (isUnavailable) {
-          return `
-            <button type="button" onclick="toggleDBProductSize('${p.id}', '${sz}')" class="ui-btn ui-btn-sm" style="background:rgba(220,38,38,0.12); color:#dc2626; border:1px solid rgba(220,38,38,0.3); font-family:var(--font-mono);">
-              <span>✕</span><span style="text-decoration:line-through;">${sz}</span><span>OUT</span>
+        const stockMap = p.stock_by_size || {};
+        const stockQty = (stockMap[sz] !== undefined && stockMap[sz] !== null && stockMap[sz] !== '') ? Number(stockMap[sz]) : '';
+        const isUnavailable = unavail.includes(sz) || stockQty === 0;
+        const isLow = stockQty !== '' && stockQty > 0 && stockQty <= 10;
+        return `
+          <div style="display:inline-flex; align-items:center; gap:4px; padding:3px 6px; border:1px solid ${isLow ? '#d97706' : 'var(--border)'}; border-radius:6px; background:var(--background);">
+            <button type="button" onclick="toggleDBProductSize('${p.id}', '${sz}')" class="ui-btn ui-btn-sm" style="height:24px; padding:0 6px; font-family:var(--font-mono); ${isUnavailable ? 'background:rgba(220,38,38,0.12); color:#dc2626;' : 'background:transparent; color:var(--foreground);'}">
+              <span style="${isUnavailable ? 'text-decoration:line-through;' : ''}">${sz}</span> ${isUnavailable ? 'OUT' : '<span style="color:#16a34a;">✓</span>'}
             </button>
-          `;
-        } else {
-          return `
-            <button type="button" onclick="toggleDBProductSize('${p.id}', '${sz}')" class="ui-btn ui-btn-outline ui-btn-sm" style="font-family:var(--font-mono);">
-              <span>${sz}</span><span style="color:#16a34a;">✓</span>
-            </button>
-          `;
-        }
+            <input type="number" min="0" value="${stockQty}" placeholder="Qty" title="Stock count for ${sz} (<=10 triggers alarm, 0 = Stock Out)" onchange="updateProductSizeStock('${p.id}', '${sz}', this.value)" style="width:52px; height:24px; padding:0 4px; border:1px solid var(--input); border-radius:4px; font-family:var(--font-mono); font-size:11px; text-align:center; background:var(--card); color:var(--foreground);">
+          </div>
+        `;
       }).join('');
 
       const hasDiscount = Number(p.discount_price) > 0 && Number(p.discount_price) < Number(p.price);
@@ -1797,10 +1848,11 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
 
       const colorsHTML = Array.isArray(p.colors) && p.colors.length > 0
         ? `<div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px;">
-            <div style="font-size:12px; font-weight:600; color:var(--muted-foreground);">Color Variants (${p.colors.length}):</div>
+            <div style="font-size:12px; font-weight:600; color:var(--muted-foreground);">Color Variants (${p.colors.length}) &amp; Stock Limits:</div>
             ${p.colors.map((c, ci) => {
               const cSizes = Array.isArray(c.sizes) && c.sizes.length > 0 ? c.sizes : pSizes;
               const cUnavail = Array.isArray(c.unavailable_sizes) ? c.unavailable_sizes : [];
+              const cStockMap = c.stock_by_size || {};
               const cDisc = Number(c.discount_price) > 0 && Number(c.discount_price) < Number(c.price || p.price);
               return `
                 <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px; background:var(--muted); border-radius:6px;">
@@ -1810,12 +1862,19 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
                     <span style="font-size:11px; color:var(--muted-foreground); font-family:var(--font-mono);">${c.hex || ''}</span>
                     <span style="font-size:11.5px; font-family:var(--font-mono);">${cDisc ? `৳${Number(c.discount_price).toLocaleString()}` : `৳${Number(c.price || p.price).toLocaleString()}`}</span>
                   </div>
-                  <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     ${cSizes.map(csz => {
-                      const cOut = cUnavail.includes(csz);
-                      return cOut
-                        ? `<button type="button" onclick="toggleVariantSize('${p.id}', ${ci}, '${csz}')" class="ui-btn ui-btn-sm" style="height:26px; padding:0 8px; background:rgba(220,38,38,0.12); color:#dc2626; border:1px solid rgba(220,38,38,0.3); font-family:var(--font-mono);"><span style="text-decoration:line-through;">${csz}</span> ✕</button>`
-                        : `<button type="button" onclick="toggleVariantSize('${p.id}', ${ci}, '${csz}')" class="ui-btn ui-btn-outline ui-btn-sm" style="height:26px; padding:0 8px; font-family:var(--font-mono);">${csz} <span style="color:#16a34a;">✓</span></button>`;
+                      const cQty = (cStockMap[csz] !== undefined && cStockMap[csz] !== null && cStockMap[csz] !== '') ? Number(cStockMap[csz]) : '';
+                      const cOut = cUnavail.includes(csz) || cQty === 0;
+                      const cLow = cQty !== '' && cQty > 0 && cQty <= 10;
+                      return `
+                        <div style="display:inline-flex; align-items:center; gap:3px; padding:2px 5px; border:1px solid ${cLow ? '#d97706' : 'var(--border)'}; border-radius:5px; background:var(--background);">
+                          <button type="button" onclick="toggleVariantSize('${p.id}', ${ci}, '${csz}')" class="ui-btn ui-btn-sm" style="height:22px; padding:0 5px; font-family:var(--font-mono); font-size:11px; ${cOut ? 'background:rgba(220,38,38,0.12); color:#dc2626;' : 'background:transparent; color:var(--foreground);'}">
+                            <span style="${cOut ? 'text-decoration:line-through;' : ''}">${csz}</span> ${cOut ? '✕' : '<span style="color:#16a34a;">✓</span>'}
+                          </button>
+                          <input type="number" min="0" value="${cQty}" placeholder="Qty" title="Stock count for ${c.name} ${csz}" onchange="updateVariantSizeStock('${p.id}', ${ci}, '${csz}', this.value)" style="width:46px; height:22px; padding:0 3px; border:1px solid var(--input); border-radius:4px; font-family:var(--font-mono); font-size:11px; text-align:center; background:var(--card); color:var(--foreground);">
+                        </div>
+                      `;
                     }).join('')}
                   </div>
                 </div>
@@ -1877,6 +1936,49 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
       }
     }
     renderDBProductsList();
+    await syncProductsToCloud();
+  }
+
+  async function updateProductSizeStock(productId, sz, rawVal) {
+    const p = currentDBProducts.find(item => item.id === productId);
+    if (!p) return;
+    if (!p.stock_by_size) p.stock_by_size = {};
+    let unavail = [...getUnavailableSizes(p)];
+
+    if (rawVal === '' || rawVal === null) {
+      delete p.stock_by_size[sz];
+    } else {
+      const qty = Math.max(0, Math.floor(Number(rawVal) || 0));
+      p.stock_by_size[sz] = qty;
+      if (qty === 0 && !unavail.includes(sz)) unavail.push(sz);
+      if (qty > 0) unavail = unavail.filter(s => s !== sz);
+    }
+
+    p.unavailable_sizes = unavail;
+    p.details = serializeDetails(p.details, unavail);
+    renderDBProductsList();
+    updateDashboardStats();
+    await syncProductsToCloud();
+  }
+
+  async function updateVariantSizeStock(productId, colorIdx, sz, rawVal) {
+    const p = currentDBProducts.find(item => item.id === productId);
+    if (!p || !Array.isArray(p.colors) || !p.colors[colorIdx]) return;
+    const col = p.colors[colorIdx];
+    if (!col.stock_by_size) col.stock_by_size = {};
+    if (!Array.isArray(col.unavailable_sizes)) col.unavailable_sizes = [];
+
+    if (rawVal === '' || rawVal === null) {
+      delete col.stock_by_size[sz];
+    } else {
+      const qty = Math.max(0, Math.floor(Number(rawVal) || 0));
+      col.stock_by_size[sz] = qty;
+      if (qty === 0 && !col.unavailable_sizes.includes(sz)) col.unavailable_sizes.push(sz);
+      if (qty > 0) col.unavailable_sizes = col.unavailable_sizes.filter(s => s !== sz);
+    }
+
+    renderDBProductsList();
+    updateDashboardStats();
     await syncProductsToCloud();
   }
 
@@ -2112,7 +2214,20 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
       }
 
       const validDiscount = (discountPrice > 0 && discountPrice < price) ? discountPrice : undefined;
-      const initialDetails = JSON.stringify({ unavailable_sizes: newProductUnavailableSizes });
+      const stockBySize = {};
+      const finalUnavailable = [...newProductUnavailableSizes];
+      customSizes.forEach(sz => {
+        const stockInput = document.getElementById(`newStock_${sz}`);
+        const qty = stockInput ? Math.max(0, parseInt(stockInput.value, 10) || 0) : (finalUnavailable.includes(sz) ? 0 : 20);
+        stockBySize[sz] = qty;
+        if (qty <= 0 && !finalUnavailable.includes(sz)) {
+          finalUnavailable.push(sz);
+        } else if (qty > 0 && finalUnavailable.includes(sz)) {
+          const idx = finalUnavailable.indexOf(sz);
+          if (idx !== -1) finalUnavailable.splice(idx, 1);
+        }
+      });
+      const initialDetails = JSON.stringify({ unavailable_sizes: finalUnavailable });
 
       const newProductItem = {
         id: 'prod_' + Date.now(),
@@ -2121,14 +2236,16 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
         price,
         discount_price: validDiscount,
         sizes: customSizes,
-        unavailable_sizes: [...newProductUnavailableSizes],
+        unavailable_sizes: finalUnavailable,
+        stock_by_size: stockBySize,
         colors: colorName ? [{
           name: colorName,
           hex: colorHex,
           price,
           discount_price: validDiscount,
           sizes: customSizes,
-          unavailable_sizes: [...newProductUnavailableSizes],
+          unavailable_sizes: [...finalUnavailable],
+          stock_by_size: { ...stockBySize },
           images: uploadedImageUrls
         }] : undefined,
         category,
@@ -2935,6 +3052,8 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
   window.toggleNewProductSize = toggleNewProductSize;
   window.setDBProductDiscount = setDBProductDiscount;
   window.toggleVariantSize = toggleVariantSize;
+  window.updateProductSizeStock = updateProductSizeStock;
+  window.updateVariantSizeStock = updateVariantSizeStock;
   window.openAddVariantModal = openAddVariantModal;
   window.closeAddVariantModal = closeAddVariantModal;
   window.saveColorVariant = saveColorVariant;

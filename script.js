@@ -641,136 +641,39 @@ if (cartOpenBtn) cartOpenBtn.addEventListener('click', openDrawer);
 if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
 if (overlay) overlay.addEventListener('click', closeDrawer);
 
-window.updateCheckoutTotal = function() {
-  const cart = getCart();
-  const itemsTotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-  const shippingFee = Number(document.getElementById('modalShipping')?.value || 80);
-  const grandTotal = itemsTotal + shippingFee;
-  const totalEl = document.getElementById('modalTotalAmount');
-  if (totalEl) totalEl.textContent = '৳' + grandTotal.toLocaleString();
-};
-
-function injectCheckoutModal() {
-  if (document.getElementById('checkoutOverlayModal')) return;
-  const modalHTML = `
-    <div id="checkoutOverlayModal" style="position:fixed; inset:0; background:rgba(42,35,27,0.78); backdrop-filter:blur(4px); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px; opacity:0; transition:opacity 0.35s ease;">
-      <div id="checkoutModalContent" style="background:#F5F1E8; width:100%; max-width:560px; max-height:90vh; max-height:90dvh; overflow-y:auto; border:1px solid #A2917F; padding:32px; box-shadow:0 28px 70px rgba(0,0,0,0.38); position:relative; font-family:var(--mono); color:#2A231B;">
-        <button onclick="closeCheckoutModal()" aria-label="Close checkout" style="position:absolute; top:14px; right:14px; background:none; border:1px solid rgba(42,35,27,0.2); width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer; color:#2A231B;">✕</button>
-        <div style="font-family:var(--mono); font-size:10.5px; letter-spacing:0.2em; text-transform:uppercase; color:#85746D; margin-bottom:6px;">Order Summary &amp; Payment</div>
-        <h2 style="font-family:var(--display); font-size:30px; font-weight:600; margin:0 0 20px; color:#2A231B;">Complete Your Order</h2>
-        
-        <div id="checkoutSummaryList" style="margin-bottom:20px; border-bottom:1px solid rgba(133,116,109,0.28); padding-bottom:14px;"></div>
-
-        <div style="margin-bottom:14px;">
-          <input id="modalCustName" type="text" placeholder="Full Name *" required style="width:100%; padding:12px 14px; margin-bottom:10px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
-          <input id="modalCustPhone" type="tel" placeholder="Phone Number (e.g. 017XXXXXXXX) *" required style="width:100%; padding:12px 14px; margin-bottom:10px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
-          <input id="modalCustEmail" type="email" placeholder="Email Address (Optional or name@example.com)" style="width:100%; padding:12px 14px; margin-bottom:10px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
-          <textarea id="modalCustAddress" rows="2" placeholder="Full Delivery Address (Street, City, Area) *" required style="width:100%; padding:12px 14px; margin-bottom:12px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;"></textarea>
-        </div>
-
-        <div style="margin-bottom:16px; padding:12px; border:1px solid rgba(133,116,109,0.28); background:#FAF8F3;">
-          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:12px; color:#2A231B;">
-            <input type="checkbox" id="modalGiftWrap" onchange="document.getElementById('modalGiftNoteWrap').style.display = this.checked ? 'block' : 'none';" style="accent-color:#2A231B; width:15px; height:15px;">
-            <span><strong>Complimentary Archival Gift Wrapping &amp; Card</strong></span>
-          </label>
-          <div id="modalGiftNoteWrap" style="display:none; margin-top:10px;">
-            <input id="modalGiftNote" type="text" placeholder="Optional handwritten card message..." style="width:100%; padding:10px 12px; border:1px solid rgba(42,35,27,0.22); background:#fff; font-size:13px; font-family:var(--mono); box-sizing:border-box;">
-          </div>
-        </div>
-
-        <div style="margin-bottom:18px;">
-          <label style="display:block; font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:0.12em; color:#52453C; margin-bottom:8px;">Delivery Location</label>
-          <select id="modalShipping" onchange="updateCheckoutTotal()" style="width:100%; padding:12px 14px; border:1px solid rgba(42,35,27,0.25); background:#FAF8F3; font-size:16px; font-family:var(--mono); color:#2A231B; box-sizing:border-box;">
-            <option value="80">Inside Dhaka (৳80)</option>
-            <option value="120">Outside Dhaka (৳120)</option>
-          </select>
-        </div>
-
-        <div style="margin-bottom:20px;">
-          <label style="display:block; font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:0.12em; color:#52453C; margin-bottom:8px;">Payment Method</label>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <label style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#ECE6D9; padding:12px; border:1px solid #2A231B;">
-              <input type="radio" name="modalPayMethod" value="zinipay" checked style="accent-color:#2A231B;">
-              <div>
-                <strong style="font-size:13px;">bKash, Nagad or Rocket (Online)</strong>
-                <div style="font-size:10.5px; color:#52453C; margin-top:2px;">Instant secure online payment</div>
-              </div>
-            </label>
-            <label style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#FAF8F3; padding:12px; border:1px solid rgba(133,116,109,0.3);">
-              <input type="radio" name="modalPayMethod" value="cod" style="accent-color:#2A231B;">
-              <div>
-                <strong style="font-size:13px;">Cash on Delivery (COD)</strong>
-                <div style="font-size:10.5px; color:#85746D; margin-top:2px;">Pay in cash when your order arrives</div>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:16px; font-weight:600; margin-bottom:20px; border-top:1px solid rgba(133,116,109,0.28); padding-top:14px;">
-          <span>TOTAL AMOUNT</span>
-          <span id="modalTotalAmount">৳0</span>
-        </div>
-
-        <button id="modalSubmitBtn" onclick="processFinalCheckout()" class="btn-stamp" style="width:100%; padding:16px; font-size:12px; cursor:pointer; text-align:center;">Place Order →</button>
-      </div>
-    </div>
-  `;
-  document.body.insertAdjacentHTML('beforeend', modalHTML);
-}
-
 if (checkoutBtn) {
   checkoutBtn.addEventListener('click', () => {
     const cart = getCart();
     if (cart.length === 0) return;
     closeDrawer();
-    injectCheckoutModal();
-    
-    const summaryList = document.getElementById('checkoutSummaryList');
-    summaryList.innerHTML = cart.map(i => `
-      <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px;">
-        <span>${i.name} (${i.code}) [Size: ${i.size || 'M'}] × ${i.qty}</span>
-        <span>৳${(i.price * i.qty).toLocaleString()}</span>
-      </div>
-    `).join('');
-    
-    window.updateCheckoutTotal();
-
-    const overlayModal = document.getElementById('checkoutOverlayModal');
-    overlayModal.style.display = 'flex';
-    setTimeout(() => { overlayModal.style.opacity = '1'; }, 10);
+    window.location.href = 'checkout.html';
   });
 }
 
-window.closeCheckoutModal = function() {
-  const overlayModal = document.getElementById('checkoutOverlayModal');
-  if (overlayModal) {
-    overlayModal.style.opacity = '0';
-    setTimeout(() => { overlayModal.style.display = 'none'; }, 350);
-  }
-};
-
-window.processFinalCheckout = async function() {
+window.submitCheckoutOrder = async function(opts) {
   const cart = getCart();
   if (cart.length === 0) return;
 
-  const rawName = document.getElementById('modalCustName')?.value.trim();
-  const rawPhone = document.getElementById('modalCustPhone')?.value.trim();
-  const rawEmail = document.getElementById('modalCustEmail')?.value.trim();
-  const rawAddress = document.getElementById('modalCustAddress')?.value.trim();
-  const payMethod = document.querySelector('input[name="modalPayMethod"]:checked')?.value || 'zinipay';
-  const shippingFee = Number(document.getElementById('modalShipping')?.value || 80);
-  const giftWrap = Boolean(document.getElementById('modalGiftWrap')?.checked);
-  const giftNote = (document.getElementById('modalGiftNote')?.value || '').trim().substring(0, 200);
+  const rawName = (opts.name || '').trim();
+  const rawPhone = (opts.rawPhone || '').trim();
+  const rawAltPhone = (opts.altPhone || '').trim();
+  const rawEmail = (opts.email || '').trim();
+  const rawAddress = (opts.address || '').trim();
+  const orderNotes = (opts.orderNotes || '').trim().substring(0, 250);
+  const payMethod = opts.payMethod || 'zinipay';
+  const shippingFee = Number(opts.shippingFee || 80);
+  const submitBtn = opts.submitBtn || document.getElementById('coPlaceOrderBtn');
 
   if (!rawName || !rawPhone || !rawAddress) {
     alert('Please fill in your Name, Phone Number, and Delivery Address.');
     return;
   }
 
-  // Sanitize fields for bulletproof payment gateway & order records
+  // Sanitize fields for payment gateway & order records
   const name = rawName.substring(0, 80);
   const cleanPhoneDigits = rawPhone.replace(/[^\d+]/g, '');
   const phone = cleanPhoneDigits.length >= 7 ? cleanPhoneDigits : (rawPhone || '01700000000');
+  const altPhone = rawAltPhone.replace(/[^\d+]/g, '');
   const address = rawAddress.substring(0, 200);
   const orderCode = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
 
@@ -781,9 +684,10 @@ window.processFinalCheckout = async function() {
     ? rawEmail
     : 'order.' + orderCode.toLowerCase().replace(/[^a-z0-9]/g, '') + '@pleated.store';
 
-  const submitBtn = document.getElementById('modalSubmitBtn');
-  submitBtn.disabled = true;
-  submitBtn.textContent = payMethod === 'zinipay' ? 'Redirecting to Gateway...' : 'Placing COD Order...';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = payMethod === 'zinipay' ? 'Redirecting to Payment...' : 'Placing Order...';
+  }
 
   const itemsTotal = cart.reduce((sum, item) => {
     const p = Number(item.price) || 0;
@@ -800,16 +704,16 @@ window.processFinalCheckout = async function() {
     customer_email: email,
     total_amount: totalAmount,
     status: isZini ? 'pending_payment' : 'pending_cod',
-    shipping_address: { 
-      order_code: orderCode, 
-      name, 
-      phone, 
-      address, 
-      items: cart, 
+    shipping_address: {
+      order_code: orderCode,
+      name,
+      phone,
+      alt_phone: altPhone,
+      address,
+      order_notes: orderNotes,
+      items: cart,
       payment_method: payMethod,
-      delivery_charge: shippingFee,
-      gift_wrap: giftWrap,
-      gift_note: giftNote
+      delivery_charge: shippingFee
     },
     created_at: new Date().toISOString()
   };
@@ -825,7 +729,7 @@ window.processFinalCheckout = async function() {
       window.PleatedVault.set(LOCAL_ORDERS_KEY, localOrders);
     }
 
-    // Cloud sync to Supabase & Backblaze B2 backend (asynchronously)
+    // Cloud sync to Supabase & Backblaze B2 backend
     fetch('/api/b2-storage?action=save-order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -854,13 +758,13 @@ window.processFinalCheckout = async function() {
           '🚨 *NEW ORDER CREATED — PLEATED*\n\n' +
           '🧾 Invoice: `' + orderCode + '`\n' +
           '👤 Customer: ' + name + '\n' +
-          '📞 Phone: ' + phone + '\n' +
-          '📍 Address: ' + address + '\n\n' +
+          '📞 Phone: ' + phone + (altPhone ? ' / Alt: ' + altPhone : '') + '\n' +
+          '📍 Address: ' + address + '\n' +
+          (orderNotes ? '📝 Notes: ' + orderNotes + '\n' : '') + '\n' +
           '💳 *Payment Method:* ' + payMethod.toUpperCase() + '\n' +
           '🚚 *Delivery Fee:* ৳' + shippingFee + '\n' +
           '📌 *Status:* ' + (isZini ? 'Redirecting to Gateway...' : 'Cash on Delivery (Pending)') + '\n\n' +
           '📦 *Items Ordered:*\n' + itemsList + '\n\n' +
-          (giftWrap ? ('🎁 *Gift Wrap:* Yes' + (giftNote ? ' — "' + giftNote + '"' : '') + '\n\n') : '') +
           '💰 *Total Amount:* ৳' + totalAmount.toLocaleString();
 
         fetch('https://api.telegram.org/bot' + PLEATED_CONFIG.TELEGRAM_BOT_TOKEN + '/sendMessage', {

@@ -284,6 +284,23 @@ function formatPriceHTML(price, discountPrice, showBadge = false) {
   return `<span>৳${p.toLocaleString()}</span>`;
 }
 
+function getSizeStock(item, activeColor, sz) {
+  const map = (activeColor && activeColor.stock_by_size) || (item && item.stock_by_size) || null;
+  if (map && map[sz] !== undefined && map[sz] !== null && map[sz] !== '') {
+    return Number(map[sz]);
+  }
+  return null;
+}
+
+function isSizeOutOfStock(item, activeColor, sz) {
+  const stock = getSizeStock(item, activeColor, sz);
+  if (stock !== null && stock <= 0) return true;
+  const unavail = (activeColor && Array.isArray(activeColor.unavailable_sizes))
+    ? activeColor.unavailable_sizes
+    : window.getUnavailableSizes(item);
+  return unavail.includes(sz);
+}
+
 window.cardSelectColor = function(productId, colorIdx) {
   const p = liveShopProducts.find(item => item.id === productId);
   if (!p || !Array.isArray(p.colors) || !p.colors[colorIdx]) return;
@@ -353,10 +370,7 @@ function displayProducts(items) {
     const sizesList = (activeColor && Array.isArray(activeColor.sizes) && activeColor.sizes.length > 0)
       ? activeColor.sizes
       : (Array.isArray(p.sizes) && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L', 'XL']);
-    const unavail = (activeColor && Array.isArray(activeColor.unavailable_sizes))
-      ? activeColor.unavailable_sizes
-      : window.getUnavailableSizes(p);
-    const isAllOut = sizesList.every(s => unavail.includes(s));
+    const isAllOut = sizesList.every(s => isSizeOutOfStock(p, activeColor, s));
     const isSaved = window.getWishlist().includes(p.id);
 
     const effPrice = activeColor && activeColor.price ? activeColor.price : p.price;
@@ -722,14 +736,12 @@ function renderModalVariantState() {
   const priceEl = document.getElementById('pdModalPrice');
   if (priceEl) priceEl.innerHTML = formatPriceHTML(basePrice, discPrice, true);
 
-  // Update Sizes & Availability
+  // Update Sizes & Availability (respecting stock_by_size & unavailable_sizes)
   const allSizes = (activeColor && Array.isArray(activeColor.sizes) && activeColor.sizes.length > 0)
     ? activeColor.sizes
     : (Array.isArray(item.sizes) && item.sizes.length > 0 ? item.sizes : ['S', 'M', 'L', 'XL']);
-  const unavailableSizes = (activeColor && Array.isArray(activeColor.unavailable_sizes))
-    ? activeColor.unavailable_sizes
-    : window.getUnavailableSizes(item);
-  const availableSizes = allSizes.filter(s => !unavailableSizes.includes(s));
+  const availableSizes = allSizes.filter(s => !isSizeOutOfStock(item, activeColor, s));
+  const unavailableSizes = allSizes.filter(s => isSizeOutOfStock(item, activeColor, s));
   const isSoldOut = availableSizes.length === 0;
 
   if (!availableSizes.includes(selectedGarmentSize)) {
@@ -740,10 +752,10 @@ function renderModalVariantState() {
   const sizeNote = document.getElementById('pdModalSizeNote');
   if (sizesRow) {
     sizesRow.innerHTML = allSizes.map(sz => {
-      const isOut = unavailableSizes.includes(sz);
+      const isOut = isSizeOutOfStock(item, activeColor, sz);
       if (isOut) {
         return `
-          <button type="button" class="size-pill unavailable crossed-out" disabled title="Size ${sz} is currently unavailable (Out of stock)" aria-label="Size ${sz} unavailable">
+          <button type="button" class="size-pill unavailable crossed-out" disabled title="Size ${sz} is out of stock" aria-label="Size ${sz} out of stock">
             <span class="size-strike">${sz}</span>
             <span class="size-out-badge">✕</span>
           </button>
@@ -758,10 +770,13 @@ function renderModalVariantState() {
   }
 
   if (sizeNote) {
-    if (unavailableSizes.length > 0 && availableSizes.length > 0) {
+    const selStock = selectedGarmentSize ? getSizeStock(item, activeColor, selectedGarmentSize) : null;
+    if (isSoldOut) {
+      sizeNote.textContent = `Stock Out`;
+    } else if (selStock !== null && selStock > 0 && selStock <= 10) {
+      sizeNote.textContent = `Only ${selStock} left in ${selectedGarmentSize}`;
+    } else if (unavailableSizes.length > 0) {
       sizeNote.textContent = `${unavailableSizes.join(', ')} out of stock`;
-    } else if (availableSizes.length === 0) {
-      sizeNote.textContent = `All sizes out of stock`;
     } else {
       sizeNote.textContent = '';
     }
@@ -783,7 +798,7 @@ function renderModalVariantState() {
       addBtn.disabled = true;
       addBtn.style.opacity = '0.5';
       addBtn.style.cursor = 'not-allowed';
-      addBtn.textContent = 'Archive Locked — Currently Sold Out';
+      addBtn.textContent = 'Stock Out';
       addBtn.onclick = null;
     }
   }
@@ -812,6 +827,15 @@ window.selectModalSize = function(buttonEl, size) {
       activeColor && activeColor.discount_price !== undefined ? activeColor.discount_price : activeModalProduct.discount_price
     );
     addBtn.textContent = `Add to Cart — Size ${selectedGarmentSize} (৳${effPrice.toLocaleString()})`;
+    const sizeNote = document.getElementById('pdModalSizeNote');
+    if (sizeNote) {
+      const selStock = getSizeStock(activeModalProduct, activeColor, size);
+      if (selStock !== null && selStock > 0 && selStock <= 10) {
+        sizeNote.textContent = `Only ${selStock} left in ${size}`;
+      } else {
+        sizeNote.textContent = '';
+      }
+    }
   }
 };
 

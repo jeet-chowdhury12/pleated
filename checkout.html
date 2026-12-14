@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Checkout — PLEATED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Libre+Franklin:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=30">
+<style>
+  .checkout-page {
+    padding: 112px 0 88px;
+    min-height: 85vh;
+  }
+  .checkout-breadcrumb {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--stone);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .checkout-breadcrumb a:hover {
+    color: var(--espresso);
+    text-decoration: underline;
+  }
+  .back-to-cart-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    color: var(--espresso);
+    margin-bottom: 24px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+  .back-to-cart-link:hover { color: var(--walnut); text-decoration: underline; }
+
+  .checkout-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .checkout-grid {
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 44px;
+    }
+  }
+
+  .co-section-title {
+    font-family: var(--display);
+    font-size: 30px;
+    font-weight: 600;
+    margin: 0 0 22px;
+    color: var(--espresso);
+  }
+  .co-field {
+    margin-bottom: 16px;
+  }
+  .co-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--walnut);
+    margin-bottom: 6px;
+  }
+  .co-label .req {
+    color: #9b2c2c;
+  }
+  .co-input, .co-select, .co-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--line-strong);
+    background: #FAF8F3;
+    color: var(--espresso);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+  .co-input:focus, .co-select:focus, .co-textarea:focus {
+    border-color: var(--espresso);
+  }
+
+  .co-two-col {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  @media (min-width: 600px) {
+    .co-two-col {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .co-phone-group {
+    display: flex;
+    border: 1px solid var(--line-strong);
+    background: #FAF8F3;
+  }
+  .co-phone-prefix {
+    padding: 12px 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--stone);
+    border-right: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    user-select: none;
+  }
+  .co-phone-group input {
+    border: none;
+    background: transparent;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    color: var(--espresso);
+    width: 100%;
+    outline: none;
+  }
+
+  .co-email-highlight {
+    background: #ECE6D9;
+    border: 1px solid var(--camel);
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .co-email-header {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--espresso);
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .co-email-sub {
+    color: var(--walnut);
+    font-size: 10.5px;
+  }
+
+  /* Right Summary Card */
+  .co-summary-card {
+    background: #FAF8F3;
+    border: 1px solid var(--camel);
+    padding: 26px;
+    position: sticky;
+    top: 96px;
+  }
+  .co-summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--walnut);
+    padding: 6px 0;
+  }
+  .co-summary-total {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--espresso);
+    border-top: 1px solid var(--line);
+    margin-top: 10px;
+    padding-top: 12px;
+    margin-bottom: 20px;
+  }
+  .co-pay-heading {
+    font-family: var(--display);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--espresso);
+    margin: 0 0 4px;
+  }
+  .co-pay-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--stone);
+    margin: 0 0 14px;
+  }
+  .co-pay-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: var(--ivory);
+    margin-bottom: 10px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--espresso);
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .co-pay-option:hover {
+    border-color: var(--espresso);
+  }
+  .co-pay-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .co-pay-left input {
+    accent-color: var(--espresso);
+    width: 15px;
+    height: 15px;
+  }
+  .co-terms-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 18px 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--walnut);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .co-terms-row input {
+    accent-color: var(--espresso);
+    margin-top: 2px;
+    width: 15px;
+    height: 15px;
+  }
+  .co-place-btn {
+    width: 100%;
+    background: var(--espresso);
+    color: var(--ivory);
+    border: 1px solid var(--espresso);
+    padding: 15px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .co-place-btn:hover:not(:disabled) {
+    background: var(--walnut);
+    border-color: var(--walnut);
+  }
+  .co-place-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-transition-overlay" id="pageTransition"></div>
+
+<div class="fullscreen-menu" id="fullscreenMenu">
+  <button class="menu-close-btn" id="menuCloseBtn" aria-label="Close menu">✕</button>
+  <div class="menu-items-container">
+    <a href="index.html" class="menu-item-link transition-link">Home</a>
+    <a href="shop.html" class="menu-item-link transition-link">Collection</a>
+    <a href="about.html" class="menu-item-link transition-link">Philosophy</a>
+    <a href="journal.html" class="menu-item-link transition-link">Journal</a>
+    <a href="track.html" class="menu-item-link transition-link">Track Order</a>
+    <a href="admin.html" class="menu-item-link transition-link">Admin Ledger</a>
+  </div>
+  <div class="menu-footer-note">PLEATED — EST. 2026</div>
+</div>
+
+<header id="siteHeader" class="scrolled">
+  <div class="wrap nav">
+    <div class="nav-left">
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+      </button>
+    </div>
+
+    <a href="index.html" class="brandmark transition-link" aria-label="PLEATED Home">
+      <span class="brand-wordmark">PLEATED</span>
+      <span class="brand-submark">Menswear</span>
+    </a>
+
+    <button class="cart-btn" id="cartOpenBtn" aria-haspopup="dialog">
+      Cart <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<main class="checkout-page">
+  <div class="wrap">
+    <div class="checkout-breadcrumb">
+      <a href="index.html">Home</a>
+      <span>&gt;</span>
+      <a href="shop.html">My Cart</a>
+      <span>&gt;</span>
+      <span style="color:var(--espresso); font-weight:600;">Checkout</span>
+    </div>
+
+    <button type="button" class="back-to-cart-link" onclick="document.getElementById('cartOpenBtn')?.click()">
+      ← Back To Cart
+    </button>
+
+    <div class="checkout-grid">
+      <!-- Left Column: Shipping Address Form -->
+      <div>
+        <h1 class="co-section-title">Shipping Address</h1>
+
+        <div class="co-field">
+          <label class="co-label" for="coFullName">Full Name <span class="req">*</span></label>
+          <input type="text" id="coFullName" class="co-input" placeholder="Enter your full name" required>
+        </div>
+
+        <div class="co-two-col">
+          <div>
+            <label class="co-label" for="coPhone">Phone Number <span class="req">*</span></label>
+            <div class="co-phone-group">
+              <span class="co-phone-prefix">+880</span>
+              <input type="tel" id="coPhone" placeholder="01XXXXXXXXX" required>
+            </div>
+          </div>
+          <div>
+            <label class="co-label" for="coAltPhone">Alternative Phone Number</label>
+            <input type="tel" id="coAltPhone" class="co-input" placeholder="01XXXXXXXXX">
+          </div>
+        </div>
+
+        <div class="co-email-highlight">
+          <div class="co-email-header">
+            <strong>EMAIL ADDRESS (optional)</strong>
+            <span class="co-email-sub">Get order updates, exclusive offers &amp; digital invoice.</span>
+          </div>
+          <input type="email" id="coEmail" class="co-input" placeholder="Enter your email" style="background:var(--ivory);">
+        </div>
+
+        <div class="co-field">
+          <label class="co-label" for="coDistrict">District <span class="req">*</span></label>
+          <select id="coDistrict" class="co-select" onchange="recalcCheckoutSummary()">
+            <option value="">Select District</option>
+            <option value="Dhaka">Dhaka (Delivery ৳80)</option>
+            <option value="Chattogram">Chattogram (Delivery ৳120)</option>
+            <option value="Sylhet">Sylhet (Delivery ৳120)</option>
+            <option value="Rajshahi">Rajshahi (Delivery ৳120)</option>
+            <option value="Khulna">Khulna (Delivery ৳120)</option>
+            <option value="Barishal">Barishal (Delivery ৳120)</option>
+            <option value="Rangpur">Rangpur (Delivery ৳120)</option>
+            <option value="Mymensingh">Mymensingh (Delivery ৳120)</option>
+            <option value="Cumilla">Cumilla (Delivery ৳120)</option>
+            <option value="Gazipur">Gazipur (Delivery ৳120)</option>
+            <option value="Narayanganj">Narayanganj (Delivery ৳120)</option>
+            <option value="Other">Other District in Bangladesh (Delivery ৳120)</option>
+          </select>
+        </div>
+
+        <div class="co-field">
+          <label class="co-label" for="coAddress">Address <span class="req">*</span></label>
+          <input type="text" id="coAddress" class="co-input" placeholder="Enter full street address, house, road &amp; area" required>
+        </div>
+
+        <div class="co-field">
+          <label class="co-label" for="coOrderNotes">Order Notes (optional)</label>
+          <textarea id="coOrderNotes" rows="3" class="co-textarea" placeholder="Any delivery instructions..."></textarea>
+        </div>
+      </div>
+
+      <!-- Right Column: Summary & Payment Method -->
+      <aside class="co-summary-card">
+        <div id="coItemsPreview" style="border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:14px; font-family:var(--mono); font-size:12px;"></div>
+
+        <div class="co-summary-row">
+          <span>Order Value</span>
+          <span id="coOrderValue">TK 0</span>
+        </div>
+        <div class="co-summary-row">
+          <span>Delivery Charge</span>
+          <span id="coDeliveryCharge">TK 80</span>
+        </div>
+        <div class="co-summary-total">
+          <span>Total</span>
+          <span id="coGrandTotal">TK 0</span>
+        </div>
+
+        <h3 class="co-pay-heading">Payment Method</h3>
+        <p class="co-pay-sub">Please select a payment method</p>
+
+        <label class="co-pay-option">
+          <span class="co-pay-left">
+            <input type="radio" name="coPayMethod" value="zinipay" checked>
+            <span>bKash / Nagad / Rocket</span>
+          </span>
+          <span style="font-size:10px; color:var(--stone); text-transform:uppercase;">Online</span>
+        </label>
+
+        <label class="co-pay-option">
+          <span class="co-pay-left">
+            <input type="radio" name="coPayMethod" value="cod">
+            <span>Cash On Delivery</span>
+          </span>
+          <span style="font-size:10px; color:var(--stone); text-transform:uppercase;">COD</span>
+        </label>
+
+        <label class="co-terms-row">
+          <input type="checkbox" id="coTermsAgree" checked>
+          <span>I have read and agree to the website <u>terms and conditions</u> <span style="color:#9b2c2c;">*</span></span>
+        </label>
+
+        <button type="button" id="coPlaceOrderBtn" onclick="handlePageCheckoutSubmit()" class="co-place-btn">
+          Place Order
+        </button>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:18px;">
+    <span class="word">© 2026 PLEATED</span>
+    <nav>
+      <a href="shop.html" class="transition-link">Collection</a>
+      <a href="about.html" class="transition-link">Philosophy</a>
+      <a href="journal.html" class="transition-link">Journal</a>
+      <a href="track.html" class="transition-link">Track Order</a>
+      <a href="admin.html" class="transition-link" style="opacity:0.45;">Ledger</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-label="Shopping cart">
+  <div class="receipt-top"></div>
+  <div class="drawer-head">
+    <h3>Shopping Cart</h3>
+    <button class="drawer-close" id="drawerClose" aria-label="Close cart">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody">
+    <div class="drawer-empty">Your cart is empty.<br>Select a piece built to last.</div>
+  </div>
+  <div class="drawer-foot">
+    <div class="drawer-total"><span>TOTAL</span><span id="cartTotal">৳0</span></div>
+    <button class="checkout-btn" id="checkoutBtn" disabled>Proceed to Checkout</button>
+  </div>
+</aside>
+
+<script src="script.js?v=30"></script>
+<script>
+  function recalcCheckoutSummary() {
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem('pleated_cart_v2') || '[]'); } catch(e) {}
+
+    const previewEl = document.getElementById('coItemsPreview');
+    if (previewEl) {
+      if (cart.length === 0) {
+        previewEl.innerHTML = '<div style="color:var(--stone); text-align:center; padding:8px 0;">Your cart is empty. <a href="shop.html" style="text-decoration:underline; color:var(--espresso);">Return to Shop</a></div>';
+      } else {
+        previewEl.innerHTML = cart.map(i => `
+          <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <span>${i.name} · Size ${i.size || 'M'} × ${i.qty || 1}</span>
+            <span>TK ${((Number(i.price) || 0) * (i.qty || 1)).toLocaleString()}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    const itemsTotal = cart.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 1)), 0);
+    const district = document.getElementById('coDistrict')?.value || '';
+    const deliveryFee = (district === 'Dhaka' || district === '') ? 80 : 120;
+    const grandTotal = itemsTotal > 0 ? (itemsTotal + deliveryFee) : 0;
+
+    document.getElementById('coOrderValue').textContent = 'TK ' + itemsTotal.toLocaleString();
+    document.getElementById('coDeliveryCharge').textContent = 'TK ' + deliveryFee.toLocaleString();
+    document.getElementById('coGrandTotal').textContent = 'TK ' + grandTotal.toLocaleString();
+  }
+
+  async function handlePageCheckoutSubmit() {
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem('pleated_cart_v2') || '[]'); } catch(e) {}
+    if (cart.length === 0) {
+      alert('Your cart is empty.');
+      window.location.href = 'shop.html';
+      return;
+    }
+
+    const name = (document.getElementById('coFullName')?.value || '').trim();
+    const rawPhone = (document.getElementById('coPhone')?.value || '').trim();
+    const altPhone = (document.getElementById('coAltPhone')?.value || '').trim();
+    const email = (document.getElementById('coEmail')?.value || '').trim();
+    const district = document.getElementById('coDistrict')?.value || '';
+    const street = (document.getElementById('coAddress')?.value || '').trim();
+    const orderNotes = (document.getElementById('coOrderNotes')?.value || '').trim();
+    const payMethod = document.querySelector('input[name="coPayMethod"]:checked')?.value || 'zinipay';
+    const agreed = document.getElementById('coTermsAgree')?.checked;
+
+    if (!name || !rawPhone || !district || !street) {
+      alert('Please fill in Full Name, Phone Number, District, and Address.');
+      return;
+    }
+    if (!agreed) {
+      alert('Please agree to the website terms and conditions.');
+      return;
+    }
+
+    const shippingFee = district === 'Dhaka' ? 80 : 120;
+    const fullAddress = `${street}, ${district}`;
+    const btn = document.getElementById('coPlaceOrderBtn');
+
+    if (typeof window.submitCheckoutOrder === 'function') {
+      await window.submitCheckoutOrder({
+        name,
+        rawPhone,
+        altPhone,
+        email,
+        address: fullAddress,
+        orderNotes,
+        payMethod,
+        shippingFee,
+        submitBtn: btn
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    recalcCheckoutSummary();
+  });
+</script>
+</body>
+</html>
