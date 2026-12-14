@@ -528,6 +528,19 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const transitionOverlay = document.getElementById('pageTransition');
+function resetPageTransitionOverlay() {
+  if (transitionOverlay) transitionOverlay.classList.remove('active');
+  const fullscreenMenu = document.getElementById('fullscreenMenu');
+  if (fullscreenMenu) fullscreenMenu.classList.remove('open');
+  if (typeof updateHeaderTransparency === 'function') updateHeaderTransparency();
+}
+window.addEventListener('pageshow', resetPageTransitionOverlay);
+window.addEventListener('pagehide', resetPageTransitionOverlay);
+window.addEventListener('popstate', resetPageTransitionOverlay);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resetPageTransitionOverlay();
+});
+
 document.querySelectorAll('.transition-link').forEach(link => {
   link.addEventListener('click', function(e) {
     const targetHref = this.getAttribute('href');
@@ -546,7 +559,10 @@ document.querySelectorAll('.transition-link').forEach(link => {
       if (transitionOverlay) transitionOverlay.classList.add('active');
       const fullscreenMenu = document.getElementById('fullscreenMenu');
       if (fullscreenMenu) fullscreenMenu.classList.remove('open');
-      setTimeout(() => { window.location.href = targetHref; }, 400);
+      setTimeout(() => {
+        window.location.href = targetHref;
+        setTimeout(resetPageTransitionOverlay, 600);
+      }, 360);
     }
   });
 });
