@@ -152,8 +152,12 @@ window.applyShopFilters = function() {
   const inStockOnly = document.getElementById('shopInStockOnly')?.checked;
   if (inStockOnly) {
     items = items.filter(p => {
-      const unavail = window.getUnavailableSizes(p);
-      return !['S', 'M', 'L', 'XL'].every(s => unavail.includes(s));
+      const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
+      const activeColor = hasColors ? (p.colors[cardColorIndexMap[p.id] || 0] || p.colors[0]) : null;
+      const sizesList = (activeColor && Array.isArray(activeColor.sizes) && activeColor.sizes.length > 0)
+        ? activeColor.sizes
+        : (Array.isArray(p.sizes) && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L', 'XL']);
+      return !sizesList.every(s => isSizeOutOfStock(p, activeColor, s));
     });
   }
 
@@ -295,10 +299,12 @@ function getSizeStock(item, activeColor, sz) {
 function isSizeOutOfStock(item, activeColor, sz) {
   const stock = getSizeStock(item, activeColor, sz);
   if (stock !== null && stock <= 0) return true;
-  const unavail = (activeColor && Array.isArray(activeColor.unavailable_sizes))
-    ? activeColor.unavailable_sizes
-    : window.getUnavailableSizes(item);
-  return unavail.includes(sz);
+  const itemUnavail = window.getUnavailableSizes(item);
+  if (itemUnavail.includes(sz)) return true;
+  if (activeColor && Array.isArray(activeColor.unavailable_sizes) && activeColor.unavailable_sizes.includes(sz)) {
+    return true;
+  }
+  return false;
 }
 
 window.cardSelectColor = function(productId, colorIdx) {
@@ -322,6 +328,18 @@ window.cardSelectColor = function(productId, colorIdx) {
     const nextBtn = mediaEl.querySelector('.brioni-card-next');
     if (prevBtn) prevBtn.setAttribute('onclick', `event.stopPropagation(); cardPrevImage('${productId}', ${imgs.length})`);
     if (nextBtn) nextBtn.setAttribute('onclick', `event.stopPropagation(); cardNextImage('${productId}', ${imgs.length})`);
+
+    const tagEl = mediaEl.querySelector('.brioni-card-tag');
+    if (tagEl) {
+      const sizesList = (Array.isArray(col.sizes) && col.sizes.length > 0)
+        ? col.sizes
+        : (Array.isArray(p.sizes) && p.sizes.length > 0 ? p.sizes : ['S', 'M', 'L', 'XL']);
+      const isAllOut = sizesList.every(s => isSizeOutOfStock(p, col, s));
+      const effPrice = col.price || p.price;
+      const effDiscount = col.discount_price !== undefined ? col.discount_price : p.discount_price;
+      tagEl.textContent = isAllOut ? 'STOCK OUT' : ((Number(effDiscount) > 0 && Number(effDiscount) < Number(effPrice)) ? 'ARCHIVE OFFER' : 'NEW ARRIVAL');
+      tagEl.classList.toggle('sold-out', isAllOut);
+    }
   }
 
   const priceEl = document.getElementById('cardPrice_' + productId);
@@ -406,7 +424,7 @@ function displayProducts(items) {
       `;
     }
 
-    const badgeText = isAllOut ? 'SOLD OUT' : ((Number(effDiscount) > 0 && Number(effDiscount) < Number(effPrice)) ? 'ARCHIVE OFFER' : 'NEW ARRIVAL');
+    const badgeText = isAllOut ? 'STOCK OUT' : ((Number(effDiscount) > 0 && Number(effDiscount) < Number(effPrice)) ? 'ARCHIVE OFFER' : 'NEW ARRIVAL');
 
     return `
       <article class="brioni-card" onclick="openProductModal('${p.id}')">
@@ -414,7 +432,7 @@ function displayProducts(items) {
           ${imgHTML}
           ${arrowsHTML}
           <button type="button" class="wishlist-heart-btn ${isSaved ? 'saved' : ''}" onclick="event.stopPropagation(); toggleWishlist('${p.id}', this)" title="Save to Private Wardrobe" aria-label="Save to Private Wardrobe">${isSaved ? '♥' : '♡'}</button>
-          <span class="brioni-card-tag">${badgeText}</span>
+          <span class="brioni-card-tag ${isAllOut ? 'sold-out' : ''}">${badgeText}</span>
         </div>
         <div class="brioni-card-info">
           <h3 class="brioni-card-title">${p.name || 'Untitled'}</h3>

@@ -1987,10 +1987,17 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     if (!p || !Array.isArray(p.colors) || !p.colors[colorIdx]) return;
     const col = p.colors[colorIdx];
     if (!Array.isArray(col.unavailable_sizes)) col.unavailable_sizes = [];
+    if (!col.stock_by_size) col.stock_by_size = {};
     const idx = col.unavailable_sizes.indexOf(sz);
-    if (idx !== -1) col.unavailable_sizes.splice(idx, 1);
-    else col.unavailable_sizes.push(sz);
+    if (idx !== -1) {
+      col.unavailable_sizes.splice(idx, 1);
+      if (col.stock_by_size[sz] === 0) delete col.stock_by_size[sz];
+    } else {
+      col.unavailable_sizes.push(sz);
+      col.stock_by_size[sz] = 0;
+    }
     renderDBProductsList();
+    updateDashboardStats();
     await syncProductsToCloud();
   }
 
@@ -2122,13 +2129,25 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
 
     if (isCurrentlyOut) {
       unavail.splice(idx, 1);
+      if (p.stock_by_size && p.stock_by_size[size] === 0) delete p.stock_by_size[size];
     } else {
       unavail.push(size);
+      if (!p.stock_by_size) p.stock_by_size = {};
+      p.stock_by_size[size] = 0;
     }
 
     const newDetailsStr = serializeDetails(p.details, unavail);
     p.details = newDetailsStr;
     p.unavailable_sizes = unavail;
+    if (Array.isArray(p.colors) && p.colors.length === 1) {
+      p.colors[0].unavailable_sizes = [...unavail];
+      if (!p.colors[0].stock_by_size) p.colors[0].stock_by_size = {};
+      if (isCurrentlyOut) {
+        if (p.colors[0].stock_by_size[size] === 0) delete p.colors[0].stock_by_size[size];
+      } else {
+        p.colors[0].stock_by_size[size] = 0;
+      }
+    }
 
     if (window.PleatedVault) {
       window.PleatedVault.set('pleated_local_products', currentDBProducts);
@@ -2158,6 +2177,7 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     }).catch(() => {});
 
     renderDBProductsList();
+    updateDashboardStats();
 
     const newStatusEl = document.getElementById(`sizeStatus_${productId}`);
     if (newStatusEl) {
