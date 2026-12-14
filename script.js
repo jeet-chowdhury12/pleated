@@ -656,7 +656,7 @@ function injectCheckoutModal() {
     <div id="checkoutOverlayModal" style="position:fixed; inset:0; background:rgba(42,35,27,0.78); backdrop-filter:blur(4px); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px; opacity:0; transition:opacity 0.35s ease;">
       <div id="checkoutModalContent" style="background:#F5F1E8; width:100%; max-width:560px; max-height:90vh; max-height:90dvh; overflow-y:auto; border:1px solid #A2917F; padding:32px; box-shadow:0 28px 70px rgba(0,0,0,0.38); position:relative; font-family:var(--mono); color:#2A231B;">
         <button onclick="closeCheckoutModal()" aria-label="Close checkout" style="position:absolute; top:14px; right:14px; background:none; border:1px solid rgba(42,35,27,0.2); width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer; color:#2A231B;">✕</button>
-        <div style="font-family:var(--mono); font-size:10.5px; letter-spacing:0.2em; text-transform:uppercase; color:#85746D; margin-bottom:6px;">Atelier Dispatch &amp; Settlement</div>
+        <div style="font-family:var(--mono); font-size:10.5px; letter-spacing:0.2em; text-transform:uppercase; color:#85746D; margin-bottom:6px;">Order Summary &amp; Payment</div>
         <h2 style="font-family:var(--display); font-size:30px; font-weight:600; margin:0 0 20px; color:#2A231B;">Complete Your Order</h2>
         
         <div id="checkoutSummaryList" style="margin-bottom:20px; border-bottom:1px solid rgba(133,116,109,0.28); padding-bottom:14px;"></div>
@@ -693,14 +693,14 @@ function injectCheckoutModal() {
               <input type="radio" name="modalPayMethod" value="zinipay" checked style="accent-color:#2A231B;">
               <div>
                 <strong style="font-size:13px;">bKash, Nagad or Rocket (Online)</strong>
-                <div style="font-size:10.5px; color:#52453C; margin-top:2px;">Instant encrypted settlement</div>
+                <div style="font-size:10.5px; color:#52453C; margin-top:2px;">Instant secure online payment</div>
               </div>
             </label>
             <label style="cursor:pointer; display:flex; align-items:center; gap:10px; background:#FAF8F3; padding:12px; border:1px solid rgba(133,116,109,0.3);">
               <input type="radio" name="modalPayMethod" value="cod" style="accent-color:#2A231B;">
               <div>
                 <strong style="font-size:13px;">Cash on Delivery (COD)</strong>
-                <div style="font-size:10.5px; color:#85746D; margin-top:2px;">Settle in cash upon doorstep delivery</div>
+                <div style="font-size:10.5px; color:#85746D; margin-top:2px;">Pay in cash when your order arrives</div>
               </div>
             </label>
           </div>
@@ -711,7 +711,7 @@ function injectCheckoutModal() {
           <span id="modalTotalAmount">৳0</span>
         </div>
 
-        <button id="modalSubmitBtn" onclick="processFinalCheckout()" class="btn-stamp" style="width:100%; padding:16px; font-size:12px; cursor:pointer; text-align:center;">Proceed to Settlement →</button>
+        <button id="modalSubmitBtn" onclick="processFinalCheckout()" class="btn-stamp" style="width:100%; padding:16px; font-size:12px; cursor:pointer; text-align:center;">Place Order →</button>
       </div>
     </div>
   `;
@@ -851,7 +851,7 @@ window.processFinalCheckout = async function() {
       try {
         const itemsList = cart.map(i => '• ' + i.name + ' (' + i.code + ') [Size: ' + (i.size || 'M') + '] x' + i.qty).join('\n');
         const tgMsg =
-          '🚨 *NEW ORDER CREATED — PLEATED.*\n\n' +
+          '🚨 *NEW ORDER CREATED — PLEATED*\n\n' +
           '🧾 Invoice: `' + orderCode + '`\n' +
           '👤 Customer: ' + name + '\n' +
           '📞 Phone: ' + phone + '\n' +
@@ -957,7 +957,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.href = PLEATED_CONFIG.INSTAGRAM_URL;
       btn.target = '_blank';
       btn.rel = 'noopener';
-      btn.innerHTML = '<span>Atelier Concierge</span><span>→</span>';
+      btn.innerHTML = '<span>Client Support</span><span>→</span>';
       document.body.appendChild(btn);
     }
   }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Admin Ledger — PLEATED.</title>
+<title>Admin Ledger — PLEATED</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -749,9 +749,9 @@
 <div id="adminAuthModal" class="auth-backdrop">
   <div class="auth-card">
     <div class="auth-brand">
-      <div class="auth-logo">P.</div>
+      <div class="auth-logo">P</div>
       <div>
-        <div style="font-family:var(--font-display); font-weight:700; font-size:16px;">PLEATED. Admin</div>
+        <div style="font-family:var(--font-display); font-weight:700; font-size:16px;">PLEATED Admin</div>
         <div style="font-size:12px; color:var(--muted-foreground);">Archive &amp; Ledger Command Center</div>
       </div>
     </div>
@@ -772,9 +772,9 @@
     <aside class="admin-sidebar" id="adminSidebar">
       <div class="sidebar-header">
         <a href="index.html" class="sidebar-brand">
-          <div class="sidebar-brand-icon">P.</div>
+          <div class="sidebar-brand-icon">P</div>
           <div class="sidebar-brand-text">
-            <span class="sidebar-brand-title">PLEATED.</span>
+            <span class="sidebar-brand-title">PLEATED</span>
             <span class="sidebar-brand-sub">Shadcn Admin</span>
           </div>
         </a>
@@ -2631,7 +2631,7 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     const shippingCharge = order.delivery_charge || 80;
     const rawText =
       `========================================\n` +
-      `         PLEATED. VINTAGE CO.           \n` +
+      `         PLEATED           \n` +
       `         INDIVIDUAL CUSTOMER INVOICE    \n` +
       `========================================\n\n` +
       `INVOICE CODE : ${order.order_code || order.id}\n` +
@@ -2648,7 +2648,7 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
       `DELIVERY FEE : ৳${shippingCharge}\n` +
       `TOTAL AMOUNT : ৳${Number(order.total_amount).toLocaleString()}\n` +
       `========================================\n` +
-      `Thank you for shopping with PLEATED.`;
+      `Thank you for shopping with PLEATED`;
 
     const blob = new Blob([rawText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
