@@ -476,15 +476,15 @@ function updateHeaderTransparency() {
   const y = window.scrollY || 0;
   const ratio = Math.min(1, y / 200);
   if (ratio <= 0.02) {
-    header.style.background = 'linear-gradient(to bottom, rgba(245, 241, 232, 0.84) 0%, rgba(245, 241, 232, 0.35) 70%, rgba(245, 241, 232, 0) 100%)';
-    header.style.backdropFilter = 'blur(2px)';
-    header.style.webkitBackdropFilter = 'blur(2px)';
+    header.style.background = 'linear-gradient(to bottom, rgba(245, 241, 232, 0.82) 0%, rgba(245, 241, 232, 0.28) 65%, rgba(245, 241, 232, 0) 100%)';
+    header.style.backdropFilter = 'none';
+    header.style.webkitBackdropFilter = 'none';
   } else {
-    header.style.background = `rgba(245, 241, 232, ${(0.35 + ratio * 0.61).toFixed(3)})`;
-    header.style.backdropFilter = `blur(${(2 + ratio * 10).toFixed(1)}px)`;
-    header.style.webkitBackdropFilter = `blur(${(2 + ratio * 10).toFixed(1)}px)`;
+    header.style.background = `rgba(245, 241, 232, ${(0.28 + ratio * 0.68).toFixed(3)})`;
+    header.style.backdropFilter = `blur(${(ratio * 12).toFixed(1)}px)`;
+    header.style.webkitBackdropFilter = `blur(${(ratio * 12).toFixed(1)}px)`;
   }
-  header.style.borderBottomColor = `rgba(133, 116, 109, ${(ratio * 0.24).toFixed(3)})`;
+  header.style.borderBottom = 'none';
   if (y > 40) header.classList.add('scrolled');
   else header.classList.remove('scrolled');
 }
