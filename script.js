@@ -836,7 +836,7 @@ window.submitCheckoutOrder = async function(opts) {
       }
     }
 
-    if (isZini) {
+    if (isZini || payMethod === 'cod') {
       const res = await fetch('/api/create-payment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -846,7 +846,8 @@ window.submitCheckoutOrder = async function(opts) {
           customer_email: email,
           customer_phone: phone || '01700000000',
           items: sanitizedCart,
-          delivery_charge: shippingFee
+          delivery_charge: shippingFee,
+          payment_mode: isZini ? 'full' : 'delivery_advance'
         })
       });
       

@@ -2,6 +2,8 @@
 
 import fs from 'fs';
 import path from 'path';
+import { sendCustomerEmail } from './email.js';
+import { bookPathaoShipment, getPathaoOrderInfo } from './pathao.js';
 
 export const config = {
   api: {
@@ -255,7 +257,8 @@ export default async function handler(req, res) {
 
   const ADMIN_ACTIONS = new Set([
     'test', 'status', 'save-products', 'get-orders',
-    'update-order-status', 'delete-order', 'upload', 'list', 'delete'
+    'update-order-status', 'delete-order', 'upload', 'list', 'delete',
+    'retry-pathao', 'reprint-order', 'resend-email', 'print-queue', 'update-print-status'
   ]);
 
   if (ADMIN_ACTIONS.has(action)) {
@@ -522,8 +525,10 @@ export default async function handler(req, res) {
 
       const payMethod = ship.payment_method === 'zinipay' ? 'zinipay' : 'cod';
       const deliveryCharge = Number(ship.delivery_charge) === 130 ? 130 : 80;
-      const totalAmount = Math.max(1, Math.round(itemsTotal + deliveryCharge));
+      const subtotalAmount = Math.max(0, Math.round(itemsTotal));
+      const totalAmount = Math.max(1, Math.round(subtotalAmount + deliveryCharge));
       const forcedStatus = payMethod === 'zinipay' ? 'pending_payment' : 'pending_cod';
+      const codRemaining = payMethod === 'cod' ? subtotalAmount : 0;
 
       const cleanOrder = {
         id: orderCode,
@@ -533,6 +538,13 @@ export default async function handler(req, res) {
         customer_email: String(rawOrder.customer_email || '').trim().slice(0, 254),
         total_amount: totalAmount,
         status: forcedStatus,
+        advance_paid: 0,
+        cod_remaining: codRemaining,
+        payment_status: 'PENDING_PAYMENT',
+        pathao_status: 'PENDING',
+        print_status: 'PENDING',
+        email_status: 'PENDING',
+        order_lifecycle_state: 'PENDING_PAYMENT',
         shipping_address: {
           order_code: orderCode,
           name: String(ship.name || rawOrder.customer_name || '').trim().slice(0, 80),
@@ -542,12 +554,21 @@ export default async function handler(req, res) {
           order_notes: String(ship.order_notes || '').trim().slice(0, 300),
           items: sanitizedItems,
           payment_method: payMethod,
-          delivery_charge: deliveryCharge
+          delivery_charge: deliveryCharge,
+          subtotal: subtotalAmount,
+          cod_remaining: codRemaining
         },
         created_at: new Date().toISOString()
       };
 
       await syncToSupabase('orders', 'POST', [cleanOrder]);
+
+      // Send customer Thank-You & Order Received Invoice Email (never claims payment succeeded)
+      const emailRes = await sendCustomerEmail('order_received', cleanOrder);
+      cleanOrder.email_status = emailRes.status || 'PENDING';
+      if (emailRes.status) {
+        await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(orderCode)}`, 'PATCH', { email_status: emailRes.status });
+      }
 
       const tgToken = process.env.TELEGRAM_BOT_TOKEN || '';
       const tgChat = process.env.TELEGRAM_CHAT_ID || '';
@@ -574,7 +595,78 @@ export default async function handler(req, res) {
         } catch (e) {}
       }
 
-      return res.status(200).json({ success: true, order_code: orderCode, total_amount: totalAmount, status: forcedStatus });
+      return res.status(200).json({
+        success: true,
+        order_code: orderCode,
+        total_amount: totalAmount,
+        status: forcedStatus,
+        email_status: cleanOrder.email_status
+      });
+    }
+
+    // ----------------------------------------------------
+    // ACTION: Automation — Retry Pathao / Reprint / Resend Email / Print Queue
+    // ----------------------------------------------------
+    if (action === 'retry-pathao') {
+      const { order_code } = req.body || {};
+      const sbRes = await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}&select=*&limit=1`);
+      const rows = sbRes && sbRes.ok ? await sbRes.json() : [];
+      const order = rows[0];
+      if (!order) return res.status(404).json({ error: 'Order not found' });
+
+      const bookRes = await bookPathaoShipment(order);
+      const patch = {
+        pathao_status: bookRes.status,
+        ...(bookRes.consignment_id ? {
+          pathao_consignment_id: bookRes.consignment_id,
+          order_lifecycle_state: 'PATHAO_BOOKED',
+          print_status: order.print_status === 'PRINTED' ? 'PRINTED' : 'PRINT_PENDING'
+        } : {})
+      };
+      await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}`, 'PATCH', patch);
+      if (bookRes.booked && !bookRes.duplicate) {
+        await sendCustomerEmail('pathao_dispatched', { ...order, ...patch });
+      }
+      return res.status(200).json(bookRes);
+    }
+
+    if (action === 'reprint-order') {
+      const { order_code } = req.body || {};
+      await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}`, 'PATCH', {
+        print_status: 'PRINT_PENDING',
+        order_lifecycle_state: 'PRINT_PENDING'
+      });
+      return res.status(200).json({ success: true, print_status: 'PRINT_PENDING' });
+    }
+
+    if (action === 'resend-email') {
+      const { order_code, type } = req.body || {};
+      const sbRes = await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}&select=*&limit=1`);
+      const rows = sbRes && sbRes.ok ? await sbRes.json() : [];
+      const order = rows[0];
+      if (!order) return res.status(404).json({ error: 'Order not found' });
+      const emailRes = await sendCustomerEmail(type || 'order_received', order);
+      await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}`, 'PATCH', { email_status: emailRes.status });
+      return res.status(200).json(emailRes);
+    }
+
+    if (action === 'print-queue') {
+      const sbRes = await syncToSupabase('orders?print_status=eq.PRINT_PENDING&payment_status=eq.PAYMENT_VERIFIED&select=*&order=created_at.asc');
+      const jobs = sbRes && sbRes.ok ? await sbRes.json() : [];
+      return res.status(200).json({ jobs: Array.isArray(jobs) ? jobs : [] });
+    }
+
+    if (action === 'update-print-status') {
+      const { order_code, print_status } = req.body || {};
+      if (!['PENDING', 'PRINT_PENDING', 'PRINTED', 'FAILED'].includes(String(print_status))) {
+        return res.status(400).json({ error: 'Invalid print_status' });
+      }
+      const patch = {
+        print_status,
+        ...(print_status === 'PRINTED' ? { order_lifecycle_state: 'PRINTED' } : {})
+      };
+      await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(order_code)}`, 'PATCH', patch);
+      return res.status(200).json({ success: true, print_status });
     }
 
     // ----------------------------------------------------

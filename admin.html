@@ -2870,7 +2870,24 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
 
       <div style="display:flex; justify-content:flex-end; flex-direction:column; align-items:flex-end; gap:4px; margin-bottom:18px; font-size:13px;">
         <div style="color:var(--muted-foreground);">Delivery Fee: <strong style="color:var(--foreground); font-family:var(--font-mono);">৳${o.delivery_charge}</strong></div>
+        <div style="color:var(--muted-foreground);">Advance Paid: <strong style="color:var(--foreground); font-family:var(--font-mono);">৳${Number(o.advance_paid || 0).toLocaleString()}</strong> · COD Remaining: <strong style="color:var(--foreground); font-family:var(--font-mono);">৳${Number(o.cod_remaining !== undefined ? o.cod_remaining : Math.max(0, Number(o.total_amount || 0) - Number(o.advance_paid || 0))).toLocaleString()}</strong></div>
         <div style="font-size:17px; font-weight:700; font-family:var(--font-mono);">Grand Total: ৳${Number(o.total_amount).toLocaleString()}</div>
+      </div>
+
+      <div style="border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:16px; background:var(--muted);">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">Automation Pipeline Status</div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:8px; font-size:12px; font-family:var(--font-mono); margin-bottom:10px;">
+          <div>Pay: <strong>${esc(o.payment_status || 'PENDING_PAYMENT')}</strong></div>
+          <div>Pathao: <strong>${esc(o.pathao_status || 'PENDING')}</strong></div>
+          <div>Consignment: <strong>${esc(o.pathao_consignment_id || '—')}</strong></div>
+          <div>Printer: <strong>${esc(o.print_status || 'PENDING')}</strong></div>
+          <div>Email: <strong>${esc(o.email_status || 'PENDING')}</strong></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button onclick="runOrderAutomation('retry-pathao', '${esc(o.order_code)}')" class="ui-btn ui-btn-outline ui-btn-sm">Retry Pathao</button>
+          <button onclick="runOrderAutomation('reprint-order', '${esc(o.order_code)}')" class="ui-btn ui-btn-outline ui-btn-sm">Reprint Receipt</button>
+          <button onclick="runOrderAutomation('resend-email', '${esc(o.order_code)}')" class="ui-btn ui-btn-outline ui-btn-sm">Resend Invoice Email</button>
+        </div>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-top:1px solid var(--border); padding-top:16px;">
@@ -2893,6 +2910,22 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
       document.body.style.overflow = 'hidden';
     }
   };
+
+  async function runOrderAutomation(action, orderCode) {
+    try {
+      const res = await fetch('/api/b2-storage?action=' + encodeURIComponent(action), {
+        method: 'POST',
+        headers: getAdminAuthHeaders(),
+        body: JSON.stringify({ order_code: orderCode, type: 'order_received' })
+      });
+      const data = await res.json().catch(() => ({}));
+      alert(action + ': ' + (data.consignment_id || data.status || data.error || 'Done'));
+      await fetchDBOrders();
+    } catch (e) {
+      alert('Automation request failed: ' + e.message);
+    }
+  }
+  window.runOrderAutomation = runOrderAutomation;
 
   window.closeAdminOrderDetail = function(e) {
     if (e && e.target && e.target.closest('.order-detail-card') && !e.target.closest('.order-detail-close')) {

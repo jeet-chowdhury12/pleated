@@ -39,9 +39,26 @@ CREATE TABLE IF NOT EXISTS public.orders (
     customer_email TEXT,
     total_amount NUMERIC DEFAULT 0,
     status TEXT DEFAULT 'pending_payment',
+    advance_paid NUMERIC DEFAULT 0,
+    cod_remaining NUMERIC DEFAULT 0,
+    payment_status TEXT DEFAULT 'PENDING_PAYMENT',
+    pathao_consignment_id TEXT,
+    pathao_status TEXT DEFAULT 'PENDING',
+    print_status TEXT DEFAULT 'PENDING',
+    email_status TEXT DEFAULT 'PENDING',
+    order_lifecycle_state TEXT DEFAULT 'PENDING_PAYMENT',
     shipping_address JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS advance_paid NUMERIC DEFAULT 0;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS cod_remaining NUMERIC DEFAULT 0;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'PENDING_PAYMENT';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS pathao_consignment_id TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS pathao_status TEXT DEFAULT 'PENDING';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS print_status TEXT DEFAULT 'PENDING';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS email_status TEXT DEFAULT 'PENDING';
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS order_lifecycle_state TEXT DEFAULT 'PENDING_PAYMENT';
 
 -- 4. TRANSACTIONS TABLE (Zini Pay Gateway Records)
 CREATE TABLE IF NOT EXISTS public.transactions (

@@ -1,0 +1,9 @@
+{
+  "name": "pleated-printer-bridge",
+  "version": "1.0.0",
+  "description": "Local ESC/POS Thermal Printer Bridge for PLEATED (58mm/80mm USB & LAN)",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  }
+}

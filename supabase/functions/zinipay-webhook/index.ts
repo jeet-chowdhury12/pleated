@@ -155,7 +155,7 @@ serve(async (req: Request) => {
 
     const { data: orderRow } = await supabase
       .from('orders')
-      .select('id, order_code, total_amount')
+      .select('id, order_code, customer_name, customer_phone, customer_email, total_amount, status, shipping_address')
       .or(`id.eq.${orderId},order_code.eq.${orderId}`)
       .limit(1)
       .single()
@@ -167,8 +167,20 @@ serve(async (req: Request) => {
       })
     }
 
-    if ((verifiedStatus === 'SUCCESS' || verifiedStatus === 'COMPLETED' || verifiedStatus === 'PAID') && verifiedAmount >= Number(orderRow.total_amount)) {
-      await supabase.from('orders').update({ status: 'paid' }).eq('id', orderRow.id)
+    const ship = orderRow.shipping_address || {}
+    const deliveryCharge = Number(ship.delivery_charge || 80)
+    const isCodAdvance = ship.payment_method === 'cod' || orderRow.status === 'pending_cod'
+    const expectedMinAmount = isCodAdvance ? deliveryCharge : Number(orderRow.total_amount)
+
+    if ((verifiedStatus === 'SUCCESS' || verifiedStatus === 'COMPLETED' || verifiedStatus === 'PAID') && verifiedAmount >= expectedMinAmount) {
+      const codRemaining = Math.max(0, Number(orderRow.total_amount) - verifiedAmount)
+      await supabase.from('orders').update({
+        status: isCodAdvance ? 'advance_verified' : 'paid',
+        payment_status: 'PAYMENT_VERIFIED',
+        advance_paid: verifiedAmount,
+        cod_remaining: codRemaining,
+        order_lifecycle_state: 'PAYMENT_VERIFIED'
+      }).eq('id', orderRow.id)
 
       await supabase.from('transactions').insert({
         order_id: orderRow.order_code,
@@ -180,11 +192,13 @@ serve(async (req: Request) => {
 
       if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
         const message =
-          `🚨 *NEW PAID ORDER — PLEATED.*\n\n` +
+          `🚨 *PAYMENT VERIFIED — PLEATED*\n\n` +
           `🧾 Order ID: \`${orderRow.order_code}\`\n` +
+          `👤 Customer: ${orderRow.customer_name || 'Client'}\n` +
           `💳 Trx ID: \`${transactionId}\`\n` +
-          `💰 Amount: *৳${verifiedAmount}*\n` +
-          `✅ Status: *PAID via Zini Pay*`
+          `💰 Advance/Paid: *৳${verifiedAmount}*\n` +
+          `📦 Remaining COD: *৳${codRemaining}*\n` +
+          `✅ Status: *PAYMENT_VERIFIED*`
 
         await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
           method: 'POST',

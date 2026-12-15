@@ -68,7 +68,7 @@ export default async function handler(req, res) {
   const apiKey = process.env.ZINI_API_KEY || 'b01b1da82bd34e355e36f0421b5b3b72639fdc1bf18a7491';
 
   try {
-    const { order_code, customer_name, customer_email, customer_phone, items, delivery_charge } = req.body || {};
+    const { order_code, customer_name, customer_email, customer_phone, items, delivery_charge, payment_mode } = req.body || {};
 
     if (!order_code || !/^[A-Za-z0-9_-]{4,32}$/.test(String(order_code))) {
       return res.status(400).json({ error: 'Invalid order code.' });
@@ -93,7 +93,10 @@ export default async function handler(req, res) {
     }
 
     const cleanDelivery = Number(delivery_charge) === 130 ? 130 : 80;
-    const cleanAmount = Math.max(1, Math.round(itemsTotal + cleanDelivery));
+    const isDeliveryAdvance = payment_mode === 'delivery_advance';
+    const cleanAmount = isDeliveryAdvance
+      ? cleanDelivery
+      : Math.max(1, Math.round(itemsTotal + cleanDelivery));
 
     const rawEmail = String(customer_email || '').trim();
     const strictEmailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
