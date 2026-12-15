@@ -2678,7 +2678,8 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     const sbSecret = getAdminSecret();
 
     try {
-      const res = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/rest/v1/orders?select=*&order=created_at.desc', {
+      const res = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/rest/v1/orders?select=*&order=created_at.desc&t=' + Date.now(), {
+        cache: 'no-store',
         headers: {
           'apikey': sbSecret,
           'Authorization': 'Bearer ' + sbSecret
@@ -3497,6 +3498,12 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
       document.getElementById('adminMainContent').style.display = 'block';
     }
     loadCloudData();
+    setInterval(() => {
+      const mainEl = document.getElementById('adminMainContent');
+      if (mainEl && mainEl.style.display !== 'none' && document.visibilityState === 'visible') {
+        fetchDBOrders();
+      }
+    }, 15000);
   });
 </script>
 </body>
