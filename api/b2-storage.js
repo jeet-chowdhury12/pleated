@@ -650,9 +650,22 @@ export default async function handler(req, res) {
       // Send customer Thank-You & Order Received Invoice Email (never claims payment succeeded)
       const emailRes = await sendCustomerEmail('order_received', cleanOrder);
       cleanOrder.email_status = emailRes.status || 'PENDING';
-      if (emailRes.status) {
-        await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(orderCode)}`, 'PATCH', { email_status: emailRes.status });
+      const orderPatch = { email_status: cleanOrder.email_status };
+
+      // Auto-book Pathao shipment when payment is already verified (e.g. TEST 100% free order)
+      if (isFreeOrder) {
+        const bookRes = await bookPathaoShipment(cleanOrder);
+        cleanOrder.pathao_status = bookRes.status || 'PATHAO_BOOKING_FAILED';
+        orderPatch.pathao_status = cleanOrder.pathao_status;
+        if (bookRes.consignment_id) {
+          cleanOrder.pathao_consignment_id = bookRes.consignment_id;
+          cleanOrder.order_lifecycle_state = 'PATHAO_BOOKED';
+          orderPatch.pathao_consignment_id = bookRes.consignment_id;
+          orderPatch.order_lifecycle_state = 'PATHAO_BOOKED';
+        }
       }
+
+      await syncToSupabase(`orders?order_code=eq.${encodeURIComponent(orderCode)}`, 'PATCH', orderPatch);
 
       const tgToken = process.env.TELEGRAM_BOT_TOKEN || '';
       const tgChat = process.env.TELEGRAM_CHAT_ID || '';
