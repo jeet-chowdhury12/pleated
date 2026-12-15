@@ -15,6 +15,14 @@
     {
       "source": "/api/webhook",
       "destination": "https://occlbnyyhnrslteklqgm.supabase.co/functions/v1/zinipay-webhook"
+    },
+    {
+      "source": "/",
+      "destination": "/api/maintenance"
+    },
+    {
+      "source": "/((?!api/|admin|maintenance\\.html).*)",
+      "destination": "/api/maintenance"
     }
   ]
 }
