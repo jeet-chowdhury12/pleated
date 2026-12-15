@@ -115,7 +115,7 @@ function resolveCanonicalUnitPrice(catalog, item) {
 }
 
 const DEFAULT_COUPONS = [
-  { code: 'TEST', discount_type: 'percent', discount_value: 10, min_order: 0, active: true }
+  { code: 'TEST', discount_type: 'percent', discount_value: 100, min_order: 0, active: true }
 ];
 
 async function resolveCouponDiscount(rawCode, subtotal) {
@@ -160,12 +160,15 @@ async function resolveCouponDiscount(rawCode, subtotal) {
     : Math.round((subtotal * Math.min(100, val)) / 100);
   const discountAmount = Math.max(0, Math.min(subtotal, rawDiscount));
 
+  const freeOrder = String(coupon.discount_type || 'percent').toLowerCase() === 'percent' && val >= 100;
+
   return {
     valid: true,
     code,
     discount_type: coupon.discount_type || 'percent',
     discount_value: val,
-    discount_amount: discountAmount
+    discount_amount: discountAmount,
+    free_order: freeOrder
   };
 }
 
@@ -590,21 +593,24 @@ export default async function handler(req, res) {
       }
 
       const payMethod = ship.payment_method === 'zinipay' ? 'zinipay' : 'cod';
-      const deliveryCharge = Number(ship.delivery_charge) === 130 ? 130 : 80;
+      let deliveryCharge = Number(ship.delivery_charge) === 130 ? 130 : 80;
       const rawSubtotal = Math.max(0, Math.round(itemsTotal));
       let couponCode = '';
       let discountAmount = 0;
+      let isFreeOrder = false;
       if (ship.coupon_code || rawOrder.coupon_code) {
         const cRes = await resolveCouponDiscount(ship.coupon_code || rawOrder.coupon_code, rawSubtotal);
         if (cRes.valid) {
           couponCode = cRes.code;
           discountAmount = cRes.discount_amount;
+          isFreeOrder = Boolean(cRes.free_order);
         }
       }
-      const subtotalAmount = Math.max(1, rawSubtotal - discountAmount);
-      const totalAmount = Math.max(1, Math.round(subtotalAmount + deliveryCharge));
-      const forcedStatus = payMethod === 'zinipay' ? 'pending_payment' : 'pending_cod';
-      const codRemaining = payMethod === 'cod' ? subtotalAmount : 0;
+      if (isFreeOrder) deliveryCharge = 0;
+      const subtotalAmount = isFreeOrder ? 0 : Math.max(1, rawSubtotal - discountAmount);
+      const totalAmount = isFreeOrder ? 0 : Math.max(1, Math.round(subtotalAmount + deliveryCharge));
+      const forcedStatus = isFreeOrder ? 'paid' : (payMethod === 'zinipay' ? 'pending_payment' : 'pending_cod');
+      const codRemaining = isFreeOrder ? 0 : (payMethod === 'cod' ? subtotalAmount : 0);
 
       const cleanOrder = {
         id: orderCode,
@@ -616,11 +622,11 @@ export default async function handler(req, res) {
         status: forcedStatus,
         advance_paid: 0,
         cod_remaining: codRemaining,
-        payment_status: 'PENDING_PAYMENT',
+        payment_status: isFreeOrder ? 'PAYMENT_VERIFIED' : 'PENDING_PAYMENT',
         pathao_status: 'PENDING',
-        print_status: 'PENDING',
+        print_status: isFreeOrder ? 'PRINT_PENDING' : 'PENDING',
         email_status: 'PENDING',
-        order_lifecycle_state: 'PENDING_PAYMENT',
+        order_lifecycle_state: isFreeOrder ? 'PAYMENT_VERIFIED' : 'PENDING_PAYMENT',
         shipping_address: {
           order_code: orderCode,
           name: String(ship.name || rawOrder.customer_name || '').trim().slice(0, 80),

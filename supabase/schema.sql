@@ -112,7 +112,7 @@ CREATE POLICY "Public read coupons" ON public.coupons FOR SELECT USING (true);
 CREATE POLICY "Admin write coupons" ON public.coupons FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 INSERT INTO public.coupons (code, discount_type, discount_value, min_order, active)
-VALUES ('TEST', 'percent', 10, 0, true)
+VALUES ('TEST', 'percent', 100, 0, true)
 ON CONFLICT (code) DO NOTHING;
 
 -- Seed Initial Curated Collection
