@@ -24,9 +24,6 @@ async function resolveCouponDiscount(rawCode, subtotal) {
       if (Array.isArray(rows) && rows[0]) coupon = rows[0];
     }
   } catch (e) {}
-  if (!coupon && code === 'TEST') {
-    coupon = { code: 'TEST', discount_type: 'percent', discount_value: 10, min_order: 0, active: true };
-  }
   if (!coupon || coupon.active === false) return 0;
   if (coupon.expires_at && new Date(coupon.expires_at) < new Date()) return 0;
   if (Number(coupon.min_order || 0) > subtotal) return 0;
