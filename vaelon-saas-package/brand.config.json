@@ -1,0 +1,21 @@
+{
+  "brandName": "CLIENT BRAND",
+  "tagline": "Fine Menswear",
+  "domain": "https://example.com",
+  "instagramUrl": "https://instagram.com/clientbrand",
+  "currencySymbol": "৳",
+  "deliveryFeeInside": 80,
+  "deliveryFeeOutside": 130,
+  "palette": {
+    "ivory": "#F5F1E8",
+    "espresso": "#2A231B",
+    "camel": "#A2917F",
+    "walnut": "#52453C",
+    "stone": "#85746D"
+  },
+  "agency": {
+    "name": "Vaelon",
+    "website": "https://vaelon.vercel.app/",
+    "subscriptionMonths": 2
+  }
+}
