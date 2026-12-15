@@ -14,11 +14,6 @@
     {
       "src": "/api/webhook",
       "dest": "https://occlbnyyhnrslteklqgm.supabase.co/functions/v1/zinipay-webhook"
-    },
-    {
-      "src": "/(?!api/|admin|maintenance\\.html).*",
-      "dest": "/api/maintenance",
-      "status": 503
     }
   ]
 }
