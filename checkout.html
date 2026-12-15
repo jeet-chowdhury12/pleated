@@ -409,9 +409,22 @@
       <aside class="co-summary-card">
         <div id="coItemsPreview" style="border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:14px; font-family:var(--mono); font-size:12px;"></div>
 
+        <div style="margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--line);">
+          <label class="co-label" for="coCouponInput" style="margin-bottom:6px;">Have a Coupon Code?</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="coCouponInput" class="co-input" placeholder="e.g. TEST" style="text-transform:uppercase; padding:10px 12px;">
+            <button type="button" id="coApplyCouponBtn" onclick="applyCheckoutCoupon()" class="btn-stamp" style="padding:10px 16px; border-radius:12px; white-space:nowrap;">Apply</button>
+          </div>
+          <div id="coCouponMsg" style="font-family:var(--mono); font-size:11px; margin-top:6px; color:var(--walnut);"></div>
+        </div>
+
         <div class="co-summary-row">
           <span>Order Value</span>
           <span id="coOrderValue">TK 0</span>
+        </div>
+        <div class="co-summary-row" id="coDiscountRow" style="display:none; color:#2b6e44;">
+          <span>Coupon Discount (<span id="coDiscountCodeLabel"></span>)</span>
+          <span id="coDiscountValue">-TK 0</span>
         </div>
         <div class="co-summary-row">
           <span>Delivery Charge</span>
@@ -504,11 +517,69 @@
     const itemsTotal = cart.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 1)), 0);
     const district = document.getElementById('coDistrict')?.value || '';
     const deliveryFee = (district === 'Dhaka' || district === '') ? 80 : 130;
-    const grandTotal = itemsTotal > 0 ? (itemsTotal + deliveryFee) : 0;
+    let discountAmount = 0;
+    if (window.__appliedCoupon && window.__appliedCoupon.valid) {
+      const c = window.__appliedCoupon;
+      discountAmount = c.discount_type === 'fixed'
+        ? Math.min(itemsTotal, Number(c.discount_value || 0))
+        : Math.min(itemsTotal, Math.round((itemsTotal * Number(c.discount_value || 0)) / 100));
+    }
+    const netItemsTotal = Math.max(0, itemsTotal - discountAmount);
+    const grandTotal = itemsTotal > 0 ? (Math.max(1, netItemsTotal) + deliveryFee) : 0;
+
+    const discRow = document.getElementById('coDiscountRow');
+    if (discRow) {
+      discRow.style.display = discountAmount > 0 ? 'flex' : 'none';
+      if (discountAmount > 0) {
+        document.getElementById('coDiscountCodeLabel').textContent = window.__appliedCoupon.code;
+        document.getElementById('coDiscountValue').textContent = '-TK ' + discountAmount.toLocaleString();
+      }
+    }
 
     document.getElementById('coOrderValue').textContent = 'TK ' + itemsTotal.toLocaleString();
     document.getElementById('coDeliveryCharge').textContent = 'TK ' + deliveryFee.toLocaleString();
     document.getElementById('coGrandTotal').textContent = 'TK ' + grandTotal.toLocaleString();
+  }
+
+  async function applyCheckoutCoupon() {
+    const code = (document.getElementById('coCouponInput')?.value || '').trim().toUpperCase();
+    const msgEl = document.getElementById('coCouponMsg');
+    if (!code) {
+      window.__appliedCoupon = null;
+      if (msgEl) msgEl.textContent = '';
+      recalcCheckoutSummary();
+      return;
+    }
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem('pleated_cart_v2') || '[]'); } catch(e) {}
+    const itemsTotal = cart.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 1)), 0);
+
+    if (msgEl) { msgEl.style.color = 'var(--stone)'; msgEl.textContent = 'Checking coupon...'; }
+    try {
+      const res = await fetch('/api/b2-storage?action=validate-coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal: itemsTotal })
+      });
+      const data = await res.json();
+      if (res.ok && data.valid) {
+        window.__appliedCoupon = data;
+        if (msgEl) {
+          msgEl.style.color = '#2b6e44';
+          msgEl.textContent = `Coupon ${data.code} applied (-৳${Number(data.discount_amount || 0).toLocaleString()})`;
+        }
+      } else {
+        window.__appliedCoupon = null;
+        if (msgEl) {
+          msgEl.style.color = '#9b2c2c';
+          msgEl.textContent = data.error || 'Invalid coupon code.';
+        }
+      }
+    } catch (e) {
+      window.__appliedCoupon = null;
+      if (msgEl) { msgEl.style.color = '#9b2c2c'; msgEl.textContent = 'Could not verify coupon.'; }
+    }
+    recalcCheckoutSummary();
   }
 
   async function handlePageCheckoutSubmit() {
@@ -553,6 +624,7 @@
         orderNotes,
         payMethod,
         shippingFee,
+        couponCode: window.__appliedCoupon?.valid ? window.__appliedCoupon.code : '',
         submitBtn: btn
       });
     }

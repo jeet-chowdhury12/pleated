@@ -114,6 +114,61 @@ function resolveCanonicalUnitPrice(catalog, item) {
   return (discPrice > 0 && discPrice < basePrice) ? discPrice : basePrice;
 }
 
+const DEFAULT_COUPONS = [
+  { code: 'TEST', discount_type: 'percent', discount_value: 10, min_order: 0, active: true }
+];
+
+async function resolveCouponDiscount(rawCode, subtotal) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code || !/^[A-Z0-9_-]{2,32}$/.test(code)) return { valid: false, error: 'Invalid coupon format.' };
+
+  let coupon = null;
+  try {
+    const sbRes = await syncToSupabase(`coupons?code=eq.${encodeURIComponent(code)}&select=*&limit=1`);
+    if (sbRes && sbRes.ok) {
+      const rows = await sbRes.json();
+      if (Array.isArray(rows) && rows[0]) coupon = rows[0];
+    }
+  } catch (e) {}
+
+  if (!coupon) {
+    try {
+      const sbList = await getFromSupabaseStorage('coupons.json');
+      if (Array.isArray(sbList)) {
+        coupon = sbList.find(c => String(c.code || '').toUpperCase() === code) || null;
+      }
+    } catch (e) {}
+  }
+
+  if (!coupon) {
+    coupon = DEFAULT_COUPONS.find(c => c.code === code) || null;
+  }
+
+  if (!coupon || coupon.active === false) {
+    return { valid: false, error: 'Coupon code not found or inactive.' };
+  }
+  if (coupon.expires_at && new Date(coupon.expires_at) < new Date()) {
+    return { valid: false, error: 'Coupon code has expired.' };
+  }
+  if (Number(coupon.min_order || 0) > subtotal) {
+    return { valid: false, error: `Minimum order of ৳${Number(coupon.min_order).toLocaleString()} required.` };
+  }
+
+  const val = Math.max(0, Number(coupon.discount_value || 0));
+  const rawDiscount = String(coupon.discount_type || 'percent').toLowerCase() === 'fixed'
+    ? val
+    : Math.round((subtotal * Math.min(100, val)) / 100);
+  const discountAmount = Math.max(0, Math.min(subtotal, rawDiscount));
+
+  return {
+    valid: true,
+    code,
+    discount_type: coupon.discount_type || 'percent',
+    discount_value: val,
+    discount_amount: discountAmount
+  };
+}
+
 async function syncToSupabase(endpoint, method = 'GET', body = null) {
   if (!SUPABASE_SERVICE_ROLE_KEY) return null;
   try {
@@ -258,7 +313,8 @@ export default async function handler(req, res) {
   const ADMIN_ACTIONS = new Set([
     'test', 'status', 'save-products', 'get-orders',
     'update-order-status', 'delete-order', 'upload', 'list', 'delete',
-    'retry-pathao', 'reprint-order', 'resend-email', 'print-queue', 'update-print-status'
+    'retry-pathao', 'reprint-order', 'resend-email', 'print-queue', 'update-print-status',
+    'save-email-template'
   ]);
 
   if (ADMIN_ACTIONS.has(action)) {
@@ -486,6 +542,16 @@ export default async function handler(req, res) {
     }
 
     // ----------------------------------------------------
+    // ACTION: Validate Coupon Code (Public)
+    // ----------------------------------------------------
+    if (action === 'validate-coupon') {
+      const code = req.query.code || req.body?.code || '';
+      const subtotal = Math.max(0, Number(req.query.subtotal || req.body?.subtotal || 0));
+      const result = await resolveCouponDiscount(code, subtotal);
+      return res.status(result.valid ? 200 : 400).json(result);
+    }
+
+    // ----------------------------------------------------
     // ACTION: Save Order (Public Checkout — Server-Computed Total & Status)
     // ----------------------------------------------------
     if (action === 'save-order') {
@@ -525,7 +591,17 @@ export default async function handler(req, res) {
 
       const payMethod = ship.payment_method === 'zinipay' ? 'zinipay' : 'cod';
       const deliveryCharge = Number(ship.delivery_charge) === 130 ? 130 : 80;
-      const subtotalAmount = Math.max(0, Math.round(itemsTotal));
+      const rawSubtotal = Math.max(0, Math.round(itemsTotal));
+      let couponCode = '';
+      let discountAmount = 0;
+      if (ship.coupon_code || rawOrder.coupon_code) {
+        const cRes = await resolveCouponDiscount(ship.coupon_code || rawOrder.coupon_code, rawSubtotal);
+        if (cRes.valid) {
+          couponCode = cRes.code;
+          discountAmount = cRes.discount_amount;
+        }
+      }
+      const subtotalAmount = Math.max(1, rawSubtotal - discountAmount);
       const totalAmount = Math.max(1, Math.round(subtotalAmount + deliveryCharge));
       const forcedStatus = payMethod === 'zinipay' ? 'pending_payment' : 'pending_cod';
       const codRemaining = payMethod === 'cod' ? subtotalAmount : 0;
@@ -556,6 +632,8 @@ export default async function handler(req, res) {
           payment_method: payMethod,
           delivery_charge: deliveryCharge,
           subtotal: subtotalAmount,
+          coupon_code: couponCode || undefined,
+          discount_amount: discountAmount || 0,
           cod_remaining: codRemaining
         },
         created_at: new Date().toISOString()
@@ -654,6 +732,13 @@ export default async function handler(req, res) {
       const sbRes = await syncToSupabase('orders?print_status=eq.PRINT_PENDING&payment_status=eq.PAYMENT_VERIFIED&select=*&order=created_at.asc');
       const jobs = sbRes && sbRes.ok ? await sbRes.json() : [];
       return res.status(200).json({ jobs: Array.isArray(jobs) ? jobs : [] });
+    }
+
+    if (action === 'save-email-template') {
+      const html = String(req.body?.html || '');
+      const buf = Buffer.from(html, 'utf8');
+      const url = await uploadToSupabaseStorage('email-template.html', buf, 'text/html; charset=utf-8');
+      return res.status(url ? 200 : 500).json({ success: Boolean(url), url });
     }
 
     if (action === 'update-print-status') {

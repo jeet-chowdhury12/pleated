@@ -19,7 +19,7 @@ export function isRealCustomerEmail(email) {
   return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(e) && !e.includes('..');
 }
 
-export function buildPleatedInvoiceHtml(type, order) {
+export async function buildPleatedInvoiceHtml(type, order) {
   const ship = order.shipping_address || {};
   const items = Array.isArray(ship.items) ? ship.items : (Array.isArray(order.items) ? order.items : []);
   const deliveryFee = Number(ship.delivery_charge || order.delivery_charge || 80);
@@ -55,6 +55,29 @@ export function buildPleatedInvoiceHtml(type, order) {
       </td>
     </tr>
   `).join('');
+
+  try {
+    const tplRes = await fetch(`${SUPABASE_URL}/storage/v1/object/public/pleated-assets/email-template.html?t=${Date.now()}`);
+    if (tplRes.ok) {
+      const customTpl = await tplRes.text();
+      if (customTpl && customTpl.trim().length > 20) {
+        return customTpl
+          .replace(/\{\{TITLE\}\}/g, escHtml(copy.title))
+          .replace(/\{\{SUBTITLE\}\}/g, escHtml(copy.subtitle))
+          .replace(/\{\{ORDER_CODE\}\}/g, escHtml(order.order_code))
+          .replace(/\{\{CUSTOMER_NAME\}\}/g, escHtml(order.customer_name || ship.name || 'Valued Client'))
+          .replace(/\{\{CUSTOMER_PHONE\}\}/g, escHtml(order.customer_phone || ship.phone || ''))
+          .replace(/\{\{CUSTOMER_ADDRESS\}\}/g, escHtml(ship.address || order.delivery_address || ''))
+          .replace(/\{\{CONSIGNMENT_ID\}\}/g, escHtml(order.pathao_consignment_id || 'PENDING'))
+          .replace(/\{\{ITEMS_HTML\}\}/g, itemRows)
+          .replace(/\{\{SUBTOTAL\}\}/g, `৳${subtotal.toLocaleString()}`)
+          .replace(/\{\{DELIVERY\}\}/g, `৳${deliveryFee.toLocaleString()}`)
+          .replace(/\{\{ADVANCE_PAID\}\}/g, `৳${advancePaid.toLocaleString()}`)
+          .replace(/\{\{COD_REMAINING\}\}/g, `৳${codRemaining.toLocaleString()}`)
+          .replace(/\{\{TOTAL\}\}/g, `৳${totalAmount.toLocaleString()}`);
+      }
+    }
+  } catch (e) {}
 
   return `
   <div style="background:#F5F1E8; padding:32px 16px; font-family:Georgia, serif; color:#2A231B;">
@@ -128,7 +151,7 @@ export async function sendCustomerEmail(type, order) {
         from: fromEmail,
         to: [toEmail],
         subject: subjectMap[type] || `PLEATED Order ${order.order_code}`,
-        html: buildPleatedInvoiceHtml(type, order)
+        html: await buildPleatedInvoiceHtml(type, order)
       })
     });
     if (!res.ok) {

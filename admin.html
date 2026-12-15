@@ -882,6 +882,12 @@
                 <span>Restock Alerts</span>
               </span>
             </button>
+            <button onclick="switchAdminTab('email')" id="tabBtn_email" class="nav-item">
+              <span class="nav-item-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                <span>Email Template</span>
+              </span>
+            </button>
           </div>
         </div>
       </nav>
@@ -1363,6 +1369,43 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
           </div>
         </div>
 
+        <!-- ========================================== -->
+        <!-- TAB 5: EMAIL HTML TEMPLATE EDITOR          -->
+        <!-- ========================================== -->
+        <div id="tabContent_email" class="admin-tab-pane" style="display:none;">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Customer Email HTML Editor</h1>
+              <p class="page-subtitle">Customize the Thank-You &amp; Invoice HTML template sent to customers via Resend.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button onclick="resetEmailTemplate()" class="ui-btn ui-btn-outline">Reset Default</button>
+              <button onclick="saveEmailTemplate()" id="saveEmailTplBtn" class="ui-btn ui-btn-primary">Save Template →</button>
+            </div>
+          </div>
+
+          <div class="ui-card" style="margin-bottom:16px;">
+            <div class="ui-card-body" style="font-size:12px; font-family:var(--font-mono); color:var(--muted-foreground);">
+              <strong>Placeholders:</strong> {{TITLE}}, {{SUBTITLE}}, {{ORDER_CODE}}, {{CUSTOMER_NAME}}, {{CUSTOMER_PHONE}}, {{CUSTOMER_ADDRESS}}, {{CONSIGNMENT_ID}}, {{ITEMS_HTML}}, {{SUBTOTAL}}, {{DELIVERY}}, {{ADVANCE_PAID}}, {{COD_REMAINING}}, {{TOTAL}}
+            </div>
+          </div>
+
+          <div class="two-col-grid">
+            <div class="ui-card">
+              <div class="ui-card-header"><h3 class="ui-card-title">HTML Source Code</h3></div>
+              <div class="ui-card-body">
+                <textarea id="emailTemplateHtmlEditor" oninput="previewEmailTemplate()" class="ui-textarea" rows="20" style="font-family:var(--font-mono); font-size:12px; line-height:1.5; min-height:420px;"></textarea>
+              </div>
+            </div>
+            <div class="ui-card">
+              <div class="ui-card-header"><h3 class="ui-card-title">Live Email Preview</h3></div>
+              <div class="ui-card-body" style="padding:0;">
+                <iframe id="emailTemplatePreviewFrame" title="Email Preview" style="width:100%; height:460px; border:0; background:#F5F1E8; border-radius:0 0 8px 8px;"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </main>
     </div>
   </div>
@@ -1646,7 +1689,8 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     products: 'Products & Sizes',
     b2storage: 'Backblaze B2 Storage',
     supabase: 'Supabase Cloud',
-    restock: 'Restock Alerts'
+    restock: 'Restock Alerts',
+    email: 'Email Template'
   };
 
   function switchAdminTab(tabKey) {
@@ -1674,6 +1718,7 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
     if (tabKey === 'restock') renderRestockLeads();
     if (tabKey === 'b2storage') loadB2Files();
     if (tabKey === 'overview') updateDashboardStats();
+    if (tabKey === 'email') loadEmailTemplate();
   }
 
   function updateDashboardStats() {
@@ -3341,6 +3386,98 @@ Returns on exchanges are accepted only at the time of delivery in the presence o
   window.clearRestockLeads = clearRestockLeads;
   window.verifyCloudPin = verifyCloudPin;
   window.closeCloudPinModal = closeCloudPinModal;
+  const DEFAULT_EMAIL_HTML_TEMPLATE = `<div style="background:#F5F1E8; padding:32px 16px; font-family:Georgia, serif; color:#2A231B;">
+  <div style="max-width:600px; margin:0 auto; background:#FAF6ED; border:1px solid #A2917F; border-radius:14px; padding:28px;">
+    <div style="text-align:center; border-bottom:1px dashed #A2917F; padding-bottom:18px; margin-bottom:20px;">
+      <div style="font-size:28px; font-weight:700; letter-spacing:0.22em; color:#2A231B;">PLEATED</div>
+      <div style="font-family:monospace; font-size:11px; letter-spacing:0.16em; color:#85746D; margin-top:4px;">FINE MENSWEAR · DHAKA</div>
+    </div>
+    <h2 style="margin:0 0 8px; font-size:22px; color:#2A231B;">{{TITLE}}</h2>
+    <p style="margin:0 0 20px; font-size:14px; line-height:1.6; color:#52453C;">{{SUBTITLE}}</p>
+    <div style="background:#F5F1E8; border:1px solid #E2D9C8; border-radius:10px; padding:14px 16px; margin-bottom:20px; font-family:monospace; font-size:12px; line-height:1.7;">
+      <div><strong>INVOICE:</strong> {{ORDER_CODE}}</div>
+      <div><strong>CLIENT:</strong> {{CUSTOMER_NAME}}</div>
+      <div><strong>PHONE:</strong> {{CUSTOMER_PHONE}}</div>
+      <div><strong>ADDRESS:</strong> {{CUSTOMER_ADDRESS}}</div>
+      <div><strong>PATHAO CONSIGNMENT:</strong> {{CONSIGNMENT_ID}}</div>
+    </div>
+    <table style="width:100%; border-collapse:collapse; font-size:13.5px; margin-bottom:18px;">
+      <tbody>{{ITEMS_HTML}}</tbody>
+    </table>
+    <div style="font-family:monospace; font-size:13px; line-height:1.8; border-top:1px dashed #A2917F; padding-top:12px;">
+      <div>Subtotal: <strong>{{SUBTOTAL}}</strong></div>
+      <div>Delivery: <strong>{{DELIVERY}}</strong></div>
+      <div>Advance Verified: <strong>{{ADVANCE_PAID}}</strong></div>
+      <div style="font-size:15px; margin-top:6px;">COD Remaining: <strong>{{COD_REMAINING}}</strong></div>
+    </div>
+    <p style="margin:24px 0 0; text-align:center; font-family:monospace; font-size:11px; color:#85746D;">THANK YOU FOR SHOPPING WITH PLEATED · WWW.PLEATED.STORE</p>
+  </div>
+</div>`;
+
+  function previewEmailTemplate() {
+    const html = document.getElementById('emailTemplateHtmlEditor')?.value || '';
+    const frame = document.getElementById('emailTemplatePreviewFrame');
+    if (!frame) return;
+    frame.srcdoc = html
+      .replace(/\{\{TITLE\}\}/g, 'Thank You for Your Order')
+      .replace(/\{\{SUBTITLE\}\}/g, 'We have received your order request and logged your archival invoice below.')
+      .replace(/\{\{ORDER_CODE\}\}/g, 'ORD-PLT1024')
+      .replace(/\{\{CUSTOMER_NAME\}\}/g, 'Tariq Rahman')
+      .replace(/\{\{CUSTOMER_PHONE\}\}/g, '+8801712345678')
+      .replace(/\{\{CUSTOMER_ADDRESS\}\}/g, 'Road 12, Banani, Dhaka')
+      .replace(/\{\{CONSIGNMENT_ID\}\}/g, 'PATHAO-88412')
+      .replace(/\{\{ITEMS_HTML\}\}/g, '<tr><td style="padding:8px 0;">Brown Full Sleeve Polo (Size M) × 1</td><td style="text-align:right;">৳1,399</td></tr>')
+      .replace(/\{\{SUBTOTAL\}\}/g, '৳1,399')
+      .replace(/\{\{DELIVERY\}\}/g, '৳80')
+      .replace(/\{\{ADVANCE_PAID\}\}/g, '৳80')
+      .replace(/\{\{COD_REMAINING\}\}/g, '৳1,399')
+      .replace(/\{\{TOTAL\}\}/g, '৳1,479');
+  }
+
+  async function loadEmailTemplate() {
+    const editor = document.getElementById('emailTemplateHtmlEditor');
+    if (!editor) return;
+    let tpl = localStorage.getItem('pleated_email_template_html') || DEFAULT_EMAIL_HTML_TEMPLATE;
+    try {
+      const r = await fetch('https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/email-template.html?t=' + Date.now());
+      if (r.ok) {
+        const txt = await r.text();
+        if (txt && txt.trim().length > 20) tpl = txt;
+      }
+    } catch (e) {}
+    editor.value = tpl;
+    previewEmailTemplate();
+  }
+
+  function resetEmailTemplate() {
+    const editor = document.getElementById('emailTemplateHtmlEditor');
+    if (editor) editor.value = DEFAULT_EMAIL_HTML_TEMPLATE;
+    previewEmailTemplate();
+  }
+
+  async function saveEmailTemplate() {
+    const html = document.getElementById('emailTemplateHtmlEditor')?.value || '';
+    const btn = document.getElementById('saveEmailTplBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try { localStorage.setItem('pleated_email_template_html', html); } catch(e) {}
+    try {
+      const res = await fetch('/api/b2-storage?action=save-email-template', {
+        method: 'POST',
+        headers: getAdminAuthHeaders(),
+        body: JSON.stringify({ html })
+      });
+      const data = await res.json().catch(() => ({}));
+      alert(res.ok && data.success ? 'Email template saved to cloud!' : ('Save failed: ' + (data.error || 'Error')));
+    } catch (e) {
+      alert('Failed to save template: ' + e.message);
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'Save Template →'; }
+  }
+
+  window.previewEmailTemplate = previewEmailTemplate;
+  window.resetEmailTemplate = resetEmailTemplate;
+  window.saveEmailTemplate = saveEmailTemplate;
+
   window.downloadAdminApp = downloadAdminApp;
   window.installAdminPWA = installAdminPWA;
 

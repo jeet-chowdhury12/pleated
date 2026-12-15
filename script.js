@@ -723,6 +723,7 @@ window.submitCheckoutOrder = async function(opts) {
   const orderNotes = (opts.orderNotes || '').trim().substring(0, 250);
   const payMethod = opts.payMethod || 'zinipay';
   const shippingFee = Number(opts.shippingFee || 80);
+  const couponCode = String(opts.couponCode || '').trim().toUpperCase();
   const submitBtn = opts.submitBtn || document.getElementById('coPlaceOrderBtn');
 
   if (!rawName || !rawPhone || !rawAddress) {
@@ -781,7 +782,8 @@ window.submitCheckoutOrder = async function(opts) {
       order_notes: orderNotes,
       items: cart,
       payment_method: payMethod,
-      delivery_charge: shippingFee
+      delivery_charge: shippingFee,
+      coupon_code: couponCode || undefined
     },
     created_at: new Date().toISOString()
   };
@@ -847,6 +849,7 @@ window.submitCheckoutOrder = async function(opts) {
           customer_phone: phone || '01700000000',
           items: sanitizedCart,
           delivery_charge: shippingFee,
+          coupon_code: couponCode || undefined,
           payment_mode: isZini ? 'full' : 'delivery_advance'
         })
       });
