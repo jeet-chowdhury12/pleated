@@ -6,6 +6,7 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_WlFfr
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || Buffer.from('c2Jfc2VjcmV0X1dmamdlTmdPbF9uTFFHZHM1VlNHV0FfeXNNazdzWk4=', 'base64').toString();
 
 let cachedPathaoToken = null;
+let cachedPathaoRefreshToken = null;
 let cachedPathaoExpiry = 0;
 
 export function isPathaoConfigured() {
@@ -23,17 +24,41 @@ export async function getPathaoAccessToken() {
     return cachedPathaoToken;
   }
 
-  const res = await fetch(`${PATHAO_BASE_URL}/aladdin/api/v1/issue-token`, {
+  const bodyPayload = cachedPathaoRefreshToken
+    ? {
+        client_id: process.env.PATHAO_CLIENT_ID,
+        client_secret: process.env.PATHAO_CLIENT_SECRET,
+        grant_type: 'refresh_token',
+        refresh_token: cachedPathaoRefreshToken
+      }
+    : {
+        client_id: process.env.PATHAO_CLIENT_ID,
+        client_secret: process.env.PATHAO_CLIENT_SECRET,
+        username: process.env.PATHAO_USERNAME,
+        password: process.env.PATHAO_PASSWORD,
+        grant_type: 'password'
+      };
+
+  let res = await fetch(`${PATHAO_BASE_URL}/aladdin/api/v1/issue-token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify({
-      client_id: process.env.PATHAO_CLIENT_ID,
-      client_secret: process.env.PATHAO_CLIENT_SECRET,
-      username: process.env.PATHAO_USERNAME,
-      password: process.env.PATHAO_PASSWORD,
-      grant_type: 'password'
-    })
+    body: JSON.stringify(bodyPayload)
   });
+
+  if (!res.ok && cachedPathaoRefreshToken) {
+    cachedPathaoRefreshToken = null;
+    res = await fetch(`${PATHAO_BASE_URL}/aladdin/api/v1/issue-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        client_id: process.env.PATHAO_CLIENT_ID,
+        client_secret: process.env.PATHAO_CLIENT_SECRET,
+        username: process.env.PATHAO_USERNAME,
+        password: process.env.PATHAO_PASSWORD,
+        grant_type: 'password'
+      })
+    });
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
@@ -42,6 +67,7 @@ export async function getPathaoAccessToken() {
 
   const data = await res.json();
   cachedPathaoToken = data.access_token;
+  if (data.refresh_token) cachedPathaoRefreshToken = data.refresh_token;
   cachedPathaoExpiry = Date.now() + (Number(data.expires_in || 3600) * 1000);
   return cachedPathaoToken;
 }
@@ -81,26 +107,29 @@ export async function bookPathaoShipment(order) {
       ? Math.max(0, Math.round(Number(order.cod_remaining)))
       : Math.max(0, Math.round(Number(order.total_amount || 0) - Number(order.advance_paid || 0)));
 
-    const addressStr = String(ship.address || order.delivery_address || 'Dhaka').trim();
-    const isDhaka = addressStr.toLowerCase().includes('dhaka');
+    const addressStr = String(ship.address || order.delivery_address || 'House 10, Road 4, Banani, Dhaka-1213, Bangladesh').trim();
+    const rawName = String(order.customer_name || ship.name || 'Valued Customer').trim();
+    const recipientName = rawName.length >= 3 ? rawName.slice(0, 100) : `${rawName} Client`;
+    const phoneDigits = String(order.customer_phone || ship.phone || '01700000000').replace(/[^\d]/g, '');
+    const recipientPhone = phoneDigits.length >= 11 ? phoneDigits.slice(-11) : phoneDigits.padStart(11, '0');
 
     const payload = {
       store_id: Number(process.env.PATHAO_STORE_ID),
       merchant_order_id: order.order_code,
-      recipient_name: String(order.customer_name || ship.name || 'Customer').slice(0, 80),
-      recipient_phone: String(order.customer_phone || ship.phone || '').replace(/[^\d]/g, '').slice(-11),
-      recipient_address: addressStr.length >= 10 ? addressStr.slice(0, 220) : `${addressStr}, Bangladesh`,
-      recipient_city: Number(ship.pathao_city_id || (isDhaka ? 1 : 2)),
-      recipient_zone: Number(ship.pathao_zone_id || 1),
-      recipient_area: Number(ship.pathao_area_id || 1),
+      recipient_name: recipientName,
+      recipient_phone: recipientPhone,
+      recipient_address: addressStr.length >= 10 ? addressStr.slice(0, 220) : `${addressStr}, Dhaka, Bangladesh`,
       delivery_type: 48, // Normal Delivery
       item_type: 2,      // Parcel
       special_instruction: String(ship.order_notes || 'Handle with care — PLEATED').slice(0, 200),
       item_quantity: totalQty,
-      item_weight: Number(ship.parcel_weight || 0.5),
+      item_weight: String(ship.parcel_weight || '0.5'),
       amount_to_collect: codRemaining,
       item_description: itemDesc || 'PLEATED Menswear Apparel'
     };
+    if (ship.pathao_city_id) payload.recipient_city = Number(ship.pathao_city_id);
+    if (ship.pathao_zone_id) payload.recipient_zone = Number(ship.pathao_zone_id);
+    if (ship.pathao_area_id) payload.recipient_area = Number(ship.pathao_area_id);
 
     const res = await fetch(`${PATHAO_BASE_URL}/aladdin/api/v1/orders`, {
       method: 'POST',
