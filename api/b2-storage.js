@@ -667,15 +667,26 @@ export default async function handler(req, res) {
             `📍 Address: ${cleanOrder.shipping_address.address}\n` +
             `💳 *Payment Method:* ${payMethod.toUpperCase()}\n` +
             `🚚 *Delivery Fee:* ৳${deliveryCharge}\n` +
-            `📌 *Status:* ${payMethod === 'zinipay' ? 'Redirecting to Gateway...' : 'Cash on Delivery (Pending)'}\n\n` +
+            `📌 *Status:* ${isFreeOrder ? 'FREE TEST ORDER (PAID)' : (payMethod === 'zinipay' ? 'Redirecting to Gateway...' : 'Cash on Delivery (Pending)')}\n\n` +
             `📦 *Items Ordered:*\n${itemsList}\n\n` +
             `💰 *Total Amount:* ৳${totalAmount.toLocaleString()}`;
 
-          fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: tgChat, text: tgMsg, parse_mode: 'Markdown' })
-          }).catch(() => {});
+          const recipients = new Set([String(tgChat), '9183706492']);
+          try {
+            const subRes = await syncToSupabase('telegram_subscribers?active=eq.true&select=chat_id');
+            if (subRes && subRes.ok) {
+              const subs = await subRes.json();
+              if (Array.isArray(subs)) subs.forEach(s => s.chat_id && recipients.add(String(s.chat_id)));
+            }
+          } catch (e) {}
+
+          for (const chatId of recipients) {
+            fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ chat_id: chatId, text: tgMsg, parse_mode: 'Markdown' })
+            }).catch(() => {});
+          }
         } catch (e) {}
       }
 

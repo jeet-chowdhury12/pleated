@@ -31,15 +31,20 @@ async function sbFetch(endpoint, method = 'GET', body = null) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const adminChatId = String(process.env.TELEGRAM_ADMIN_CHAT_ID || process.env.TELEGRAM_CHAT_ID || '').trim();
+  const adminChatIds = new Set(
+    [process.env.TELEGRAM_ADMIN_CHAT_ID, process.env.TELEGRAM_CHAT_ID, '1873398489', '9183706492']
+      .filter(Boolean)
+      .map(s => String(s).trim())
+  );
   const update = req.body || {};
   const msg = update.message || update.callback_query?.message;
   const fromChatId = String(msg?.chat?.id || update.callback_query?.from?.id || '');
 
-  // Restrict administrative commands to authorized Telegram user/chat ID
-  if (!adminChatId || fromChatId !== adminChatId) {
+  // Restrict administrative commands to authorized Telegram user/chat IDs
+  if (!adminChatIds.has(fromChatId)) {
     return res.status(403).json({ error: 'Unauthorized Telegram user' });
   }
+  const adminChatId = fromChatId;
 
   const text = String(update.callback_query?.data || update.message?.text || '').trim();
   const [cmd, arg] = text.split(/[:\s]+/);

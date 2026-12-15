@@ -200,15 +200,17 @@ serve(async (req: Request) => {
           `📦 Remaining COD: *৳${codRemaining}*\n` +
           `✅ Status: *PAYMENT_VERIFIED*`
 
-        await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_CHAT_ID,
-            text: message,
-            parse_mode: 'Markdown'
-          })
-        })
+        for (const cid of Array.from(new Set([String(TELEGRAM_CHAT_ID), '9183706492']))) {
+          await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: cid,
+              text: message,
+              parse_mode: 'Markdown'
+            })
+          }).catch(() => {})
+        }
       }
 
       return new Response(JSON.stringify({ success: true }), {

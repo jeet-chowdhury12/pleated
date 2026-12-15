@@ -6,6 +6,7 @@ const PLEATED_CONFIG = {
   B2_KEY_ID: 'a9b0b767fa4a',
   TELEGRAM_BOT_TOKEN: '8801570799:AAHFHcz921ln1pB6zbOmBSsM0WBpOJGvj0E',
   TELEGRAM_CHAT_ID: '1873398489',
+  TELEGRAM_CHAT_IDS: ['1873398489', '9183706492'],
   INSTAGRAM_URL: 'https://www.instagram.com/pleated.bangladesh?dmpr=MTBtOTFudngwZ2VzaQ=='
 };
 
@@ -823,11 +824,14 @@ window.submitCheckoutOrder = async function(opts) {
           '📦 *Items Ordered:*\n' + itemsList + '\n\n' +
           '💰 *Total Amount:* ৳' + totalAmount.toLocaleString();
 
-        fetch('https://api.telegram.org/bot' + PLEATED_CONFIG.TELEGRAM_BOT_TOKEN + '/sendMessage', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: PLEATED_CONFIG.TELEGRAM_CHAT_ID, text: tgMsg, parse_mode: 'Markdown' })
-        }).catch(() => {});
+        const chatIds = PLEATED_CONFIG.TELEGRAM_CHAT_IDS || [PLEATED_CONFIG.TELEGRAM_CHAT_ID];
+        chatIds.forEach(cid => {
+          fetch('https://api.telegram.org/bot' + PLEATED_CONFIG.TELEGRAM_BOT_TOKEN + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: cid, text: tgMsg, parse_mode: 'Markdown' })
+          }).catch(() => {});
+        });
       } catch (e) {}
     }
 
