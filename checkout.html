@@ -380,17 +380,17 @@
           <select id="coDistrict" class="co-select" onchange="recalcCheckoutSummary()">
             <option value="">Select District</option>
             <option value="Dhaka">Dhaka (Delivery ৳80)</option>
-            <option value="Chattogram">Chattogram (Delivery ৳120)</option>
-            <option value="Sylhet">Sylhet (Delivery ৳120)</option>
-            <option value="Rajshahi">Rajshahi (Delivery ৳120)</option>
-            <option value="Khulna">Khulna (Delivery ৳120)</option>
-            <option value="Barishal">Barishal (Delivery ৳120)</option>
-            <option value="Rangpur">Rangpur (Delivery ৳120)</option>
-            <option value="Mymensingh">Mymensingh (Delivery ৳120)</option>
-            <option value="Cumilla">Cumilla (Delivery ৳120)</option>
-            <option value="Gazipur">Gazipur (Delivery ৳120)</option>
-            <option value="Narayanganj">Narayanganj (Delivery ৳120)</option>
-            <option value="Other">Other District in Bangladesh (Delivery ৳120)</option>
+            <option value="Chattogram">Chattogram (Delivery ৳130)</option>
+            <option value="Sylhet">Sylhet (Delivery ৳130)</option>
+            <option value="Rajshahi">Rajshahi (Delivery ৳130)</option>
+            <option value="Khulna">Khulna (Delivery ৳130)</option>
+            <option value="Barishal">Barishal (Delivery ৳130)</option>
+            <option value="Rangpur">Rangpur (Delivery ৳130)</option>
+            <option value="Mymensingh">Mymensingh (Delivery ৳130)</option>
+            <option value="Cumilla">Cumilla (Delivery ৳130)</option>
+            <option value="Gazipur">Gazipur (Delivery ৳130)</option>
+            <option value="Narayanganj">Narayanganj (Delivery ৳130)</option>
+            <option value="Other">Other District in Bangladesh (Delivery ৳130)</option>
           </select>
         </div>
 
@@ -503,7 +503,7 @@
 
     const itemsTotal = cart.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 1)), 0);
     const district = document.getElementById('coDistrict')?.value || '';
-    const deliveryFee = (district === 'Dhaka' || district === '') ? 80 : 120;
+    const deliveryFee = (district === 'Dhaka' || district === '') ? 80 : 130;
     const grandTotal = itemsTotal > 0 ? (itemsTotal + deliveryFee) : 0;
 
     document.getElementById('coOrderValue').textContent = 'TK ' + itemsTotal.toLocaleString();
@@ -539,7 +539,7 @@
       return;
     }
 
-    const shippingFee = district === 'Dhaka' ? 80 : 120;
+    const shippingFee = district === 'Dhaka' ? 80 : 130;
     const fullAddress = `${street}, ${district}`;
     const btn = document.getElementById('coPlaceOrderBtn');
 

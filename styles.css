@@ -664,6 +664,8 @@ header.scrolled {
   align-items: center;
   justify-content: center;
   padding: 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   opacity: 0;
   transition: opacity 0.28s ease;
 }
@@ -1889,7 +1891,6 @@ footer nav a:hover { color: var(--espresso); }
 .garment-image-wrap,
 .product-img-container,
 .hero-frame,
-.product-modal-dialog,
 .product-modal-visual-pane,
 .product-modal-swiper,
 .product-modal-desc-wrap,
@@ -1897,6 +1898,13 @@ footer nav a:hover { color: var(--espresso); }
 .printer-housing {
   border-radius: 16px;
   overflow: hidden;
+}
+.product-modal-dialog {
+  border-radius: 16px;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 .size-pill,
 .brioni-sort-select,

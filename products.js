@@ -28,7 +28,7 @@ const PRODUCTS = [
   {
     id: 'p1', code: 'BFSP', category: 'knitwear',
     name: 'Brown Full Sleeve Polo',
-    price: 1499,
+    price: 1399,
     images: ['https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg'],
     alt: 'Brown knitted full sleeve polo',
     details: 'Regular fit, long sleeves, ribbed hem and cuffs, 380 GSM. Made from 80% Acrylic and 20% Nylon.',
@@ -36,7 +36,7 @@ const PRODUCTS = [
   {
     id: 'p2', code: 'WFSP', category: 'knitwear',
     name: 'Off White Full Sleeve Polo',
-    price: 1499,
+    price: 1399,
     images: ['https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg'],
     alt: 'Off-white knitted full sleeve polo',
     details: 'Heavy gauge knit with structured collar and ribbed cuffs. High-density textile weave tailored for lasting structure.',

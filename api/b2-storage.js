@@ -521,7 +521,7 @@ export default async function handler(req, res) {
       }
 
       const payMethod = ship.payment_method === 'zinipay' ? 'zinipay' : 'cod';
-      const deliveryCharge = Number(ship.delivery_charge) === 120 ? 120 : 80;
+      const deliveryCharge = Number(ship.delivery_charge) === 130 ? 130 : 80;
       const totalAmount = Math.max(1, Math.round(itemsTotal + deliveryCharge));
       const forcedStatus = payMethod === 'zinipay' ? 'pending_payment' : 'pending_cod';
 

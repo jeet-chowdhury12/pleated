@@ -79,8 +79,8 @@ CREATE POLICY "Admin manage transactions" ON public.transactions FOR ALL USING (
 -- Seed Initial Curated Collection
 INSERT INTO public.products (id, code, name, category, price, img, description, details)
 VALUES 
-('prod-bfsp-01', 'BFSP', 'Brown Full Sleeve Polo', 'Knitwear', 1499, 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg', 'Size & fit: Regular fit, long sleeves, ribbed hem and cuffs, 380 GSM. Made from 80% Acrylic and 20% Nylon.', '{"unavailable_sizes":[]}'),
-('prod-wfsp-02', 'WFSP', 'Off White Full Sleeve Polo', 'Knitwear', 1499, 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg', 'Crafted in heavy gauge knit with structured collar and ribbed cuffs. High-density textile weave tailored for lasting structure.', '{"unavailable_sizes":["S"]}'),
+('prod-bfsp-01', 'BFSP', 'Brown Full Sleeve Polo', 'Knitwear', 1399, 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg', 'Size & fit: Regular fit, long sleeves, ribbed hem and cuffs, 380 GSM. Made from 80% Acrylic and 20% Nylon.', '{"unavailable_sizes":[]}'),
+('prod-wfsp-02', 'WFSP', 'Off White Full Sleeve Polo', 'Knitwear', 1399, 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg', 'Crafted in heavy gauge knit with structured collar and ribbed cuffs. High-density textile weave tailored for lasting structure.', '{"unavailable_sizes":["S"]}'),
 ('prod-cwk-03', 'PL-003', 'Vintage Workwear Chore Coat', 'Outerwear', 2450, 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg', 'Built from 12oz rugged duck canvas with triple-needle reinforced seams, vintage brass shanks, and deep chore utility pockets.', '{"unavailable_sizes":[]}'),
 ('prod-plt-04', 'PL-004', 'Pleated Selvedge Trousers', 'Trousers', 1950, 'https://occlbnyyhnrslteklqgm.supabase.co/storage/v1/object/public/pleated-assets/logo.jpg', 'Double forward pleats, high rise, relaxed tapered leg, and sturdy pocket bags built from selvedge cotton twill.', '{"unavailable_sizes":["XL"]}')
 ON CONFLICT (id) DO NOTHING;

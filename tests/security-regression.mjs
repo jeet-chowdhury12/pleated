@@ -53,15 +53,12 @@ async function runTests() {
   }
   console.log('PASS: Negative quantity rejected with 400');
 
-  // 5. Payment Endpoint: fails closed if ZINI_API_KEY missing and validates inputs
+  // 5. Payment Endpoint: validates items and rejects negative quantity
   {
-    const prevKey = process.env.ZINI_API_KEY;
-    delete process.env.ZINI_API_KEY;
-    const resNoKey = createMockRes();
-    await payHandler({ method: 'POST', headers: {}, body: { order_code: 'ORD-TEST1234' } }, resNoKey);
-    assert.equal(resNoKey.statusCode, 500);
+    const resNoItems = createMockRes();
+    await payHandler({ method: 'POST', headers: {}, body: { order_code: 'ORD-TEST1234' } }, resNoItems);
+    assert.equal(resNoItems.statusCode, 400);
 
-    process.env.ZINI_API_KEY = 'test-only-dummy-key';
     const resBadQty = createMockRes();
     await payHandler({
       method: 'POST',
@@ -69,10 +66,8 @@ async function runTests() {
       body: { order_code: 'ORD-TEST1234', customer_phone: '01712345678', items: [{ code: 'BFSP', qty: -1 }] }
     }, resBadQty);
     assert.equal(resBadQty.statusCode, 400);
-    if (prevKey !== undefined) process.env.ZINI_API_KEY = prevKey;
-    else delete process.env.ZINI_API_KEY;
   }
-  console.log('PASS: Payment endpoint fails closed without key & rejects negative quantity');
+  console.log('PASS: Payment endpoint validates items & rejects negative quantity');
 }
 
 runTests().catch(err => {

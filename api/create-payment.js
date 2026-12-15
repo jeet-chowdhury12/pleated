@@ -92,7 +92,7 @@ export default async function handler(req, res) {
       itemsTotal += unitPrice * qty;
     }
 
-    const cleanDelivery = Number(delivery_charge) === 120 ? 120 : 80;
+    const cleanDelivery = Number(delivery_charge) === 130 ? 130 : 80;
     const cleanAmount = Math.max(1, Math.round(itemsTotal + cleanDelivery));
 
     const rawEmail = String(customer_email || '').trim();
