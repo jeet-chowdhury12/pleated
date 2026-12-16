@@ -114,9 +114,7 @@ function resolveCanonicalUnitPrice(catalog, item) {
   return (discPrice > 0 && discPrice < basePrice) ? discPrice : basePrice;
 }
 
-const DEFAULT_COUPONS = [
-  { code: 'TEST', discount_type: 'percent', discount_value: 100, min_order: 0, active: true }
-];
+const DEFAULT_COUPONS = [];
 
 async function resolveCouponDiscount(rawCode, subtotal) {
   const code = String(rawCode || '').trim().toUpperCase();
